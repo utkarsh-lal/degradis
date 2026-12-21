@@ -459,7 +459,10 @@ is a third platform class: rebuilding the docvqa loader tier on it reproduced th
 for 43 of 48 conditions, and `shadow_lighting` (all four levels, a one-ulp difference in its
 warped mask) and `defocus_blur` s4 matched neither pod class (`docs/release/b1/B1_DESIGN.md`).
 A mismatch confined to bad_photocopy, defocus_blur, motion_blur and shadow_lighting on another
-platform is therefore expected and is named as such by `docrobust-verify`. The loader-tier manifests of the seven v1.0 loader subsets (5,382 pages × 48 conditions) were built on
+platform is therefore expected and is named as such by `docrobust-verify`. On 64-bit ARM machines
+(Apple-chip Macs; measured on GitHub's macOS arm64 runners in December 2026) perspective,
+resolution_loss and rotation can also differ, by at most 1 gray level in at most 0.013% of pixel
+values, and `docrobust-verify` names them the same way on such machines. The loader-tier manifests of the seven v1.0 loader subsets (5,382 pages × 48 conditions) were built on
 one reference platform, a Linux RTX 4090-class pod running the v1.0 pods' pinned stack (run `b1-ref-01`,
 2026-09-26): all 336 (subset, condition) digests match the RTX-4090 class of the frozen store (317 shared by
 both classes, all 19 split conditions on the 4090 side). The laptop recomputed all 336 digests independently and

@@ -74,7 +74,7 @@ calibration tables; three inputs are fetched or built once and live under `data_
 
 | Input | Needed by | How to get it |
 |---|---|---|
-| Corrupted shards + `manifest.jsonl` (redistributable tier) | steps 2–4; `quickstart.py` (manifest required, JPEGs optional) | `hf download utkarsh-lal/degradis --repo-type dataset --local-dir data_cache/shards_v1` (step 2) |
+| Corrupted shards + `manifest.jsonl` (redistributable tier) | steps 2–4; `quickstart.py` (manifest required, JPEGs optional) | `hf download utkarsh-lal/degradis --repo-type dataset --include "tatdqa/**" --local-dir data_cache/shards_v1` (step 2; 4.9 GB). `quickstart.py` reads shiftproject by default and needs only its manifest: `--include "shiftproject/manifest.jsonl"` |
 | Clean pages, `queries.jsonl`, `qrels.jsonl`, `corpus_manifest.csv` per subset | steps 2–5; `quickstart.py` | `python scripts/export_corpus.py --subsets <subset> --out-root data_cache/corpora` — exports from the pinned upstream revision (network, once per subset) |
 | fp16 score matrices (1.9 GB, not in git) | step 5's bit-exact recompute; `quickstart.py` steps 2–4 | download the `matrices_merged_v2__part*.tar` files from the DOI-archived deposit [`10.5281/zenodo.24406003`](https://doi.org/10.5281/zenodo.24406003) and unpack each at the repository root (`tar -xf <file>`); the files land in `results/merged_v2/matrices/` |
 
@@ -85,12 +85,18 @@ Its preflight names every missing input and exits 2.
 
 ### 1. Install from the lockfile
 
+Use Python 3.12. The package requires 3.12 or newer, and the lockfiles were resolved and tested on CPython 3.12.3;
+newer versions are untested. If `python --version` shows another version, make the environment with
+`python3.12 -m venv .venv` (Windows: `py -3.12 -m venv .venv`). The published runs used Python 3.11.11 on cloud
+machines; [`docs/ENVIRONMENTS.md`](docs/ENVIRONMENTS.md) §2.4 explains how, and what differs.
+
 ```bash
 git clone https://github.com/utkarsh-lal/degradis degradis && cd degradis
+python --version                                       # Python 3.12.x
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 python -m pip install --no-deps -r requirements-default.lock   # exact pins, no resolver (see below)
 python -m pip install --no-deps -e .
-python -m pytest -q -m "not slow"                                # 1,045 of 1,064 tests; CPU only, no downloads
+python -m pytest -q -m "not slow"                                # 1,057 of 1,076 tests; CPU only, no downloads
 ```
 
 `--no-deps` is not optional: each lockfile is a complete `pip freeze` closure, and
@@ -101,16 +107,16 @@ resolver-driven `pip install -r requirements-default.lock` stops with `Resolutio
 `iniconfig`, `pygments`) are pinned in a delimited block at the end of both lockfiles, so
 nothing else needs installing before `pytest`.
 
-`-m "not slow"` is the release gate: 1,045 tests, no GPU, no downloads, about 10 minutes on a
+`-m "not slow"` is the release gate: 1,057 tests, no GPU, no downloads, about 10 minutes on a
 laptop CPU. The shard-building tests need 40 GB of free disk (a safety check of the shard
-builder). Two tests skip: one when the Tesseract binary is absent, one that reads a private
-outreach file. One
+builder). Up to four tests skip: one when the Tesseract binary is absent, one that reads a private
+outreach file, and two that check the real docvqa and tatdqa manifests until those are downloaded (step 2). One
 (`tests/test_hf_channel.py::TestPodBootstrapScript::test_code_archive_ships_lf_clean_shell_scripts`)
 runs `git archive HEAD`, so run the suite from a git checkout rather than an unpacked source
 tarball. The 19 `slow` tests load real checkpoints (DSE, GME, Qwen3-VL-Embedding, ColPali,
 ColModernVBERT, jina-v4, Ops-Colqwen3, Tomoro, Nemotron, ColSmol, BGE-M3) or real OCR engines
 (docTR, Tesseract, Surya) and run three 20-seed crash sweeps; the full `python -m pytest -q`
-(1,064 tests) therefore needs Hub access — multi-GB downloads on a fresh machine — and took
+(1,076 tests) therefore needs Hub access — multi-GB downloads on a fresh machine — and took
 about 21 minutes on a laptop CPU with the weights already cached.
 
 Two environments are provided, because two checkpoints are broken under the pinned
@@ -130,15 +136,17 @@ isolated Surya environment fills.
 ### 2. Fetch a released shard and verify it
 
 ```bash
-# the redistributable tier (two subsets); the manifest is the artifact of record
+# tatdqa only (4.9 GB), the subset the next steps use; leave out --include for everything (24.9 GB).
+# The check below needs just the manifest, the artifact of record: --include "tatdqa/manifest.jsonl" (6.3 MB).
 # (`hf` is the huggingface_hub CLI; both lockfiles provide it)
-hf download utkarsh-lal/degradis --repo-type dataset --local-dir data_cache/shards_v1
+hf download utkarsh-lal/degradis --repo-type dataset --include "tatdqa/**" --local-dir data_cache/shards_v1
 
 # export the matching clean pages at the pinned upstream revision (one-time, network)
 python scripts/export_corpus.py --subsets tatdqa --out-root data_cache/corpora
 
 # regenerate a deterministic sample of cells from the clean pages and compare
-# decoded-pixel checksums + seeds against the manifest (exit 0 = bit-identical)
+# decoded-pixel checksums + seeds against the manifest (exit 0 = PASS; on another kind of
+# machine a few rows of some types may show as PLATFORM DIFFERENCE, which still passes)
 python scripts/verify.py --manifest data_cache/shards_v1/tatdqa/manifest.jsonl \
     --images-dir data_cache/corpora/tatdqa --sample 256
 # PASS: 256 of 13296 manifest rows regenerated bit-identically (pixel checksums + seeds match).
@@ -148,18 +156,34 @@ Checksums are over the *decoded* pixel array, not the JPEG bytes, so verificatio
 encoder and platform differences; `file_sha256` in the manifest separately guards the bytes
 in transit. Omit `--sample` to verify every row.
 
+The eight ViDoRe V1 subsets that ship as code only have their manifests under `manifests/<subset>/` instead of
+`<subset>/`. Checking one, for example docvqa (an 11 MB download; the export fetches 0.43 GB of clean pages):
+
+```bash
+hf download utkarsh-lal/degradis --repo-type dataset --include "manifests/docvqa/*" --local-dir data_cache/shards_v1
+python scripts/export_corpus.py --subsets docvqa --out-root data_cache/corpora
+python scripts/verify.py --manifest data_cache/shards_v1/manifests/docvqa/manifest.jsonl \
+    --images-dir data_cache/corpora/docvqa --sample 16
+# PASS: 16 of 24000 manifest rows regenerated bit-identically (pixel checksums + seeds match).
+```
+
 The two financial subsets and the look-alike pages have no per-image manifest. Their check is one digest per
 condition in the result rows: rebuild the images, which writes a local manifest, and compare it with the store.
 
 ```bash
 python scripts/export_corpus.py --subsets vidore_v3_finance_en --out-root data_cache/corpora
-python scripts/build_shards.py --pages-dir data_cache/corpora/vidore_v3_finance_en --subset vidore_v3_finance_en     --out-dir data_cache/shards_local --jpeg-quality 85 --corruptions brightness --severities 1
+python scripts/build_shards.py --pages-dir data_cache/corpora/vidore_v3_finance_en --subset vidore_v3_finance_en     --out-dir data_cache/shards_local --jpeg-quality 85 --corruptions brightness --severities 1 --min-free-gb 2 --max-workers 4
 python scripts/verify_condition_digests.py --store results/v1_1/results.jsonl     --manifest data_cache/shards_local/vidore_v3_finance_en/manifest.jsonl
 # PASS: 1 of 1 conditions match the store.
 ```
 
 The digest also covers the JPEG bytes. On a machine of another class, a mismatch confined to bad photocopy, defocus
 blur, motion blur and shadow lighting is a platform difference, and the tool says so.
+
+`build_shards.py` stops before writing anything if the output drive has less than 40 GB free, a check sized for a
+full build. One condition of one subset is 0.05 to 1.7 GB, so the one-condition commands here add `--min-free-gb 2`.
+The builder reads the pages one at a time. With `--max-workers 4`, the finance condition above (2,942 pages) took
+about 10 minutes and 3 GiB of memory on a 16-core laptop; with one worker it takes about twice as long.
 
 ### 3. Load one condition
 
@@ -213,7 +237,7 @@ python scripts/run_matrix.py --models dse --subsets tatdqa \
 # tabfquad is loader-tier since 2026-09-25 (the download has its manifest, not its JPEGs),
 # so build the one condition the smoke reads into a separate local shard root first
 python scripts/build_shards.py --pages-dir data_cache/corpora/tabfquad --subset tabfquad \
-    --out-dir data_cache/shards_local --corruptions defocus_blur --severities 4 --jpeg-quality 85
+    --out-dir data_cache/shards_local --corruptions defocus_blur --severities 4 --jpeg-quality 85 --min-free-gb 2
 python scripts/run_matrix.py --models colmodernvbert --subsets tabfquad \
     --shards-dir data_cache/shards_local --conditions clean defocus_blur:4 \
     --max-pages 8 --device cpu
@@ -536,13 +560,13 @@ docs/                            # RESULTS_PROVENANCE.md, DATASHEET.md, calibrat
 results/merged_v2/               # frozen store + merge report (matrices via the archival mirror)
 examples/quickstart.py           # the quickstart above, end to end
 leaderboard/                     # the leaderboard page, its submission check and the entries
-tests/                           # 1,064 tests across 31 files (1,045 in the "not slow" gate)
+tests/                           # 1,076 tests across 32 files (1,057 in the "not slow" gate)
 ```
 
-Running the tests: `python -m pytest -q -m "not slow"` is the gate (1,045 tests, CPU only, no
+Running the tests: `python -m pytest -q -m "not slow"` is the gate (1,057 tests, CPU only, no
 downloads, from a git checkout; one Tesseract-dependent test skips when the binary is absent).
 The 19 `slow` tests — real-checkpoint and real-OCR-engine loads plus the three 20-seed crash
-sweeps — are the difference to the full `python -m pytest -q` (1,064 tests, Hub access needed);
+sweeps — are the difference to the full `python -m pytest -q` (1,076 tests, Hub access needed);
 see quickstart step 1.
 
 ---

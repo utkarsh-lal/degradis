@@ -23,9 +23,14 @@ named ``<image_id>.png``. ``--sample N`` verifies a deterministic random subset
 of N rows (drawn with ``random.Random(--seed)``, default seed 0; N >= the row
 count means verify everything); omit it for a full re-verification.
 
-Exit codes: 0 = all sampled rows regenerated bit-identically; 1 = at least one
-checksum/seed mismatch; 2 = usage or I/O error (unparseable manifest row,
-missing clean image -- a missing clean page is a hard failure, not a mismatch).
+Exit codes: 0 = PASS: every sampled row regenerated bit-identically, or the only
+differences are the documented platform-class effect (a pixel-checksum difference
+with a matching seed in bad_photocopy, defocus_blur, motion_blur or shadow_lighting,
+and on 64-bit ARM machines such as Apple-chip Macs also in perspective, resolution_loss
+or rotation; reported as "PLATFORM DIFFERENCE"); 1 = at least one other checksum/seed mismatch
+(with ``--strict``, platform differences count too); 2 = usage or I/O error
+(unparseable manifest row, missing clean image -- a missing clean page is a hard
+failure, not a mismatch).
 
 This module owns the logic; ``scripts/verify.py`` is a thin shim over
 :func:`verify_main` so the historical ``python scripts/verify.py`` invocation
@@ -36,6 +41,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import platform as _platform
 import random
 import sys
 from pathlib import Path
@@ -49,6 +55,18 @@ from docrobust.data.paths import safe_join
 EXIT_OK = 0
 EXIT_MISMATCH = 1
 EXIT_ERROR = 2
+
+# Types whose rebuilt pixels can differ by <= 1 gray level across platform classes (docs/DATASHEET.md 4.4).
+PLATFORM_TYPES = frozenset({"bad_photocopy", "defocus_blur", "motion_blur", "shadow_lighting"})
+# On 64-bit ARM machines (such as Apple-chip Macs) three resampling types can differ the same way (measured on
+# GitHub's macOS arm64 runners, 16 Dec 2026: at most 1 gray level, in at most 0.013% of pixel values).
+ARM_PLATFORM_TYPES = frozenset({"perspective", "resolution_loss", "rotation"})
+
+
+def platform_types(machine: str | None = None) -> frozenset[str]:
+    """Types whose seed-matching pixel-checksum differences are the platform-class effect on this machine."""
+    arch = (_platform.machine() if machine is None else machine).lower()
+    return PLATFORM_TYPES | ARM_PLATFORM_TYPES if arch in ("arm64", "aarch64") else PLATFORM_TYPES
 
 DEFAULT_PROG = "docrobust-verify"
 _DESCRIPTION = "Verify a Degradis/DocRobust manifest by deterministic regeneration."
@@ -97,6 +115,13 @@ def build_verify_parser(prog: str | None = None) -> argparse.ArgumentParser:
         default=0,
         metavar="S",
         help="RNG seed for --sample selection (default: 0)",
+    )
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="require bit-identity for every row: count the documented platform-class differences "
+        "(bad_photocopy, defocus_blur, motion_blur, shadow_lighting with matching seeds) as "
+        "mismatches. Use it on the machine class that built the manifest.",
     )
     return parser
 
@@ -148,25 +173,37 @@ def verify_main(argv: list[str] | None = None, *, prog: str | None = None) -> in
         print(f"FAIL: verification aborted: {exc!r}")
         return EXIT_ERROR
 
-    if mismatches:
-        for m in mismatches:
-            e = m.entry
+    # A pixel-checksum difference with a matching seed in a platform-sensitive type is the documented
+    # platform-class effect (docs/DATASHEET.md 4.4): on a CPU, OS or OpenCV build of another class these
+    # types can differ by <= 1 gray level. Anything else is a real mismatch.
+    types = platform_types()
+    type_names = " / ".join(sorted(types))
+    platform = [
+        m for m in mismatches
+        if m.entry.corruption in types and m.recomputed_seed == m.entry.seed
+    ]
+    other = [m for m in mismatches if not any(m is p for p in platform)]
+    for m in other:
+        e = m.entry
+        print(
+            f"MISMATCH {e.dataset}/{e.corruption}/s{e.severity}/{e.image_id}: "
+            f"manifest(checksum={e.checksum}, seed={e.seed}) != "
+            f"recomputed(checksum={m.recomputed_checksum}, seed={m.recomputed_seed})"
+        )
+    for m in platform:
+        e = m.entry
+        print(
+            f"PLATFORM DIFFERENCE {e.dataset}/{e.corruption}/s{e.severity}/{e.image_id}: "
+            f"pixel checksum differs (manifest {e.checksum[:12]}..., recomputed "
+            f"{m.recomputed_checksum[:12]}...), seed matches"
+        )
+    identical = len(entries) - len(mismatches)
+    if other or (platform and args.strict):
+        if platform and not other:
             print(
-                f"MISMATCH {e.dataset}/{e.corruption}/s{e.severity}/{e.image_id}: "
-                f"manifest(checksum={e.checksum}, seed={e.seed}) != "
-                f"recomputed(checksum={m.recomputed_checksum}, seed={m.recomputed_seed})"
-            )
-        platform_types = {"bad_photocopy", "defocus_blur", "motion_blur", "shadow_lighting"}
-        if all(
-            m.entry.corruption in platform_types and m.recomputed_seed == m.entry.seed
-            for m in mismatches
-        ):
-            print(
-                "NOTE: every mismatch is a pixel-checksum difference in bad_photocopy / "
-                "defocus_blur / motion_blur / shadow_lighting with matching seeds. On a CPU, OS or "
-                "OpenCV build of a different class than the reference machine these four types can differ by "
-                "<= 1 gray level (documented platform-class effect, docs/DATASHEET.md 4.4); "
-                "this pattern is consistent with that, not with tampering."
+                f"NOTE: every mismatch is a pixel-checksum difference in {type_names} with matching "
+                "seeds: the documented platform-class effect (docs/DATASHEET.md 4.4), counted as a "
+                "mismatch because of --strict."
             )
         print(
             f"FAIL: {len(mismatches)} of {len(entries)} verified rows mismatched "
@@ -174,6 +211,14 @@ def verify_main(argv: list[str] | None = None, *, prog: str | None = None) -> in
         )
         return EXIT_MISMATCH
 
+    if platform:
+        print(
+            f"PASS: {identical} of {len(entries)} verified rows regenerated bit-identically; "
+            f"{len(platform)} differ only by the documented platform-class effect ({type_names}, "
+            f"seeds match; docs/DATASHEET.md 4.4). "
+            f"Use --strict to require bit-identity ({total} rows in manifest)."
+        )
+        return EXIT_OK
     print(
         f"PASS: {len(entries)} of {total} manifest rows regenerated bit-identically "
         f"(pixel checksums + seeds match)."

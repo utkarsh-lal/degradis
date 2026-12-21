@@ -20,6 +20,7 @@
 #   checksum check of the financial and look-alike pages, script and test, joins) = 377 paths.
 # + 32 on 2026-12-13 (author's go: the leaderboard page, its submission check and data, the contributor guide,
 #   the GitHub workflows, issue form and pull-request template, and public_update.py) = 409 paths.
+# + 1 on 2026-12-20 (tests/test_public_update.py, the tests of public_update.py --hold) = 410 paths.
 .gitattributes
 .github/ISSUE_TEMPLATE/config.yml
 .github/ISSUE_TEMPLATE/leaderboard.yml
@@ -422,6 +423,7 @@ tests/test_paths.py
 tests/test_pod_validation.py
 tests/test_pseudonymize_store.py
 tests/test_public_inputs.py
+tests/test_public_update.py
 tests/test_release_guards.py
 tests/test_retrieval.py
 tests/test_robustness.py

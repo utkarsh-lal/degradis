@@ -20,6 +20,11 @@ build (`2.12.1+cu126` or `2.12.1+cu130`).
 
 ## 1. Installing an environment
 
+**Which Python.** Use CPython 3.12. The package requires 3.12 or newer, and both lockfiles were resolved and tested
+on CPython 3.12.3; newer versions are untested. The published pod rows ran on CPython 3.11.11, the interpreter of the
+rented pod image, with the package installed using `--ignore-requires-python` (Section 2.3). Section 2.4 lists what
+that changes (one package, `scipy`); a 3.12 environment from these lockfiles is the supported way to reproduce.
+
 Both lockfiles are complete transitive closures produced by `pip freeze`. Install them **with
 `--no-deps`** (no resolver): two packages in the validated stack declare bounds that the pods
 deliberately overrode (Section 2.3), so a resolver-driven install of the same set would refuse.
@@ -155,7 +160,7 @@ this interpreter and was pinned by the constraints; it is harmless to leave in p
 | colpali-engine 0.3.17 | `transformers<6.0.0,>=5.3.0` | 5.12.1 (`default`) | Satisfied in `default`; it is one reason colpali-engine is **not** part of `legacy4x`. |
 | augraphy 8.2.6 | `opencv-python>=4.5.1.48` (non-headless) | opencv-python-headless 4.13.0.92 | The pods install the headless build (server images have no GUI libraries). Same version, same `cv2` module; only the GUI bindings differ. |
 | docrobust 0.1.0 (`pyproject.toml`) | `opencv-python==4.13.0.92` | opencv-python-headless 4.13.0.92 | Same as above: the pods installed `docrobust` with `--no-deps`, so the pyproject name never applied there. `pip check` reports it (Section 3). |
-| docrobust 0.1.0 (`pyproject.toml`) | `requires-python >= 3.12` | CPython 3.11.11 on the pods | Installed with `--ignore-requires-python`; the package ran on 3.11.11 for every published row (Section 2.4). |
+| docrobust 0.1.0 (`pyproject.toml`) | `requires-python >= 3.12` | CPython 3.11.11 on the pods | Installed with `--ignore-requires-python`; every pod row ran on 3.11.11 (Section 2.4). The 2,174 rows of `results/merged_v2` that were recomputed on the development machine from saved score matrices record CPython 3.12.3. |
 
 ### 2.4 What the lockfiles cannot carry (recorded, not guessed)
 

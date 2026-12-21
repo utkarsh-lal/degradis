@@ -207,3 +207,83 @@ def test_script_shim_delegates_to_the_package(built_shard, capsys):
     manifest, clean_dir = built_shard
     assert shim.main(_verify_argv(manifest, clean_dir)) == 0
     assert capsys.readouterr().out.startswith("PASS")
+
+
+# --------------------------------------------------------------------------- platform-class differences
+
+
+def test_platform_differences_pass_unless_strict(tmp_path, capsys):
+    """A checksum difference with a matching seed in a platform-sensitive type is the documented
+    platform-class effect: PASS by default (reported as PLATFORM DIFFERENCE), FAIL with --strict.
+    A seed change, or a checksum change in any other type, stays a FAIL."""
+    images = [(f"pg{i}", _make_page(f"pg{i}")) for i in range(2)]
+    clean_dir = tmp_path / "clean"
+    clean_dir.mkdir()
+    for image_id, arr in images:
+        Image.fromarray(arr).save(clean_dir / f"{image_id}.png")
+    result = build.build_shard("shiftproject", images, out_dir=tmp_path / "shards",
+                               corruptions=["defocus_blur", "jpeg_compression"], severities=[1])
+    manifest = Path(result.manifest_path)
+    argv = _verify_argv(manifest, clean_dir)
+    rows = [json.loads(line) for line in manifest.read_text(encoding="utf-8").splitlines()]
+
+    def write(rs):
+        manifest.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rs), encoding="utf-8")
+
+    blur = next(i for i, r in enumerate(rows) if r["corruption"] == "defocus_blur")
+    jpeg = next(i for i, r in enumerate(rows) if r["corruption"] == "jpeg_compression")
+
+    platform_rows = [dict(r) for r in rows]
+    platform_rows[blur]["checksum"] = "0" * 64
+    write(platform_rows)
+    assert cli.main(argv) == cli.EXIT_OK
+    out = capsys.readouterr().out
+    assert "PLATFORM DIFFERENCE" in out and "MISMATCH" not in out and out.strip().splitlines()[-1].startswith("PASS")
+    assert cli.main(argv + ["--strict"]) == cli.EXIT_MISMATCH
+    assert "FAIL: 1 of" in capsys.readouterr().out
+
+    seed_rows = [dict(r) for r in rows]
+    seed_rows[blur]["checksum"] = "0" * 64
+    seed_rows[blur]["seed"] = int(seed_rows[blur]["seed"]) + 1
+    write(seed_rows)
+    assert cli.main(argv) == cli.EXIT_MISMATCH
+    assert "MISMATCH" in capsys.readouterr().out
+
+    other_rows = [dict(r) for r in rows]
+    other_rows[jpeg]["checksum"] = "0" * 64
+    write(other_rows)
+    assert cli.main(argv) == cli.EXIT_MISMATCH
+    assert "MISMATCH" in capsys.readouterr().out
+
+
+def test_platform_types_by_machine():
+    """Apple-chip Macs (arm64) and other 64-bit ARM machines add three resampling types."""
+    arm_extra = {"perspective", "resolution_loss", "rotation"}
+    assert cli.platform_types("x86_64") == cli.PLATFORM_TYPES
+    assert cli.platform_types("AMD64") == cli.PLATFORM_TYPES
+    assert cli.platform_types("arm64") == cli.PLATFORM_TYPES | arm_extra
+    assert cli.platform_types("aarch64") == cli.PLATFORM_TYPES | arm_extra
+
+
+def test_rotation_difference_passes_only_on_arm(tmp_path, capsys, monkeypatch):
+    """A seed-matching checksum difference in rotation is a platform difference on ARM, a mismatch on x86."""
+    images = [("pg0", _make_page("pg0"))]
+    clean_dir = tmp_path / "clean"
+    clean_dir.mkdir()
+    Image.fromarray(images[0][1]).save(clean_dir / "pg0.png")
+    result = build.build_shard("shiftproject", images, out_dir=tmp_path / "shards",
+                               corruptions=["rotation"], severities=[1])
+    manifest = Path(result.manifest_path)
+    rows = [json.loads(line) for line in manifest.read_text(encoding="utf-8").splitlines()]
+    rows[0]["checksum"] = "0" * 64
+    manifest.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+    argv = _verify_argv(manifest, clean_dir)
+
+    monkeypatch.setattr(cli._platform, "machine", lambda: "arm64")
+    assert cli.main(argv) == cli.EXIT_OK
+    out = capsys.readouterr().out
+    assert "PLATFORM DIFFERENCE" in out and "rotation" in out.strip().splitlines()[-1]
+
+    monkeypatch.setattr(cli._platform, "machine", lambda: "x86_64")
+    assert cli.main(argv) == cli.EXIT_MISMATCH
+    assert "MISMATCH" in capsys.readouterr().out

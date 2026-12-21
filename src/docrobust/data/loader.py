@@ -77,8 +77,9 @@ def corrupt_page(
     Same (subset_key, image_id, corruption, severity, pixels) -> bit-identical
     output on every call within a platform class (same OpenCV/NumPy build and CPU
     vector paths); across classes bad_photocopy, defocus_blur, motion_blur and
-    shadow_lighting may differ by <= 1 gray level on some pages (docs/DATASHEET.md
-    4.4). subset_key must exist in the registry.
+    shadow_lighting may differ by <= 1 gray level on some pages, and on 64-bit ARM
+    machines (Apple-chip Macs) also perspective, resolution_loss and rotation
+    (docs/DATASHEET.md 4.4). subset_key must exist in the registry.
     """
     get_subset(subset_key)  # fail fast on typo'd subset keys
     arr = as_array(image)

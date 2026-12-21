@@ -13,6 +13,10 @@ v1.0.0. Later changes go out as ordinary commits on top of it:
   4. checks: the new commit's tree equals the staged tree (every path, mode and blob id), its only parent
      is the previous HEAD, and ``check_public_tree.py --history`` passes.
 
+``--hold PATH ...`` keeps already-published files at their published version: their private HEAD version is
+not published in this update (for work that is committed privately but not ready, such as a paper section that must
+wait for its data). Only files that are already public can be held.
+
 It never pushes and never adds a remote. Publishing is a separate step that needs the author's go:
 ``git -C release_bundle/public_repo push https://github.com/utkarsh-lal/degradis.git main``.
 
@@ -63,6 +67,21 @@ def tree_of(repo: Path) -> dict[str, tuple[str, str]]:
     return out
 
 
+def apply_hold(want: dict[str, tuple[str, str]], have: dict[str, tuple[str, str]],
+               hold: list[str]) -> tuple[dict[str, tuple[str, str]], list[str]]:
+    """Keep each held path at its published (mode, blob); return the adjusted target tree and one note per path.
+    Raises ValueError for a path that is not public yet or not in the staged build."""
+    want, notes = dict(want), []
+    for p in hold:
+        if p not in have:
+            raise ValueError(f"--hold {p}: not in the public repository (only published files can be held)")
+        if p not in want:
+            raise ValueError(f"--hold {p}: not in the staged build")
+        notes.append(f"held at the published version: {p}" if want[p] != have[p] else f"held, already equal: {p}")
+        want[p] = have[p]
+    return want, notes
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="public_update.py", description=__doc__.splitlines()[0])
     ap.add_argument("--message", required=True, help="the commit message (it is scanned like every file)")
@@ -71,6 +90,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--stage", default="release_bundle/public_stage")
     ap.add_argument("--allowlist", default="docs/release/public_allowlist.txt")
     ap.add_argument("--overlay", default="release_bundle/public_tree")
+    ap.add_argument("--hold", nargs="+", default=[], metavar="PATH",
+                    help="keep these published files at their published version in this update")
     args = ap.parse_args(argv)
 
     date = args.date or dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat()
@@ -102,6 +123,13 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     want = tree_of(stage)
     have = tree_of(pub)
+    try:
+        want, notes = apply_hold(want, have, args.hold)
+    except ValueError as exc:
+        print(f"refused: {exc}", file=sys.stderr)
+        return 2
+    for note in notes:
+        print(note)
 
     # 2. make the public files equal to the staged ones
     added = sorted(p for p in want if p not in have)

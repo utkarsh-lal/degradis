@@ -22,9 +22,13 @@ named ``<image_id>.png``. ``--sample N`` verifies a deterministic random subset
 of N rows (drawn with ``random.Random(--seed)``, default seed 0; N >= the row
 count means verify everything); omit it for a full re-verification.
 
-Exit codes: 0 = all sampled rows regenerated bit-identically; 1 = at least one
-checksum/seed mismatch; 2 = usage or I/O error (unparseable manifest row,
-missing clean image — a missing clean page is a hard failure, not a mismatch).
+Exit codes: 0 = PASS: every sampled row regenerated bit-identically, or the only
+differences are the documented platform-class effect (a pixel-checksum difference
+with a matching seed in bad_photocopy, defocus_blur, motion_blur or shadow_lighting,
+reported as "PLATFORM DIFFERENCE"); 1 = at least one other checksum/seed mismatch
+(with ``--strict``, platform differences count too); 2 = usage or I/O error
+(unparseable manifest row, missing clean image — a missing clean page is a hard
+failure, not a mismatch).
 """
 
 from __future__ import annotations

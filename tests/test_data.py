@@ -559,6 +559,84 @@ def test_build_shard_disk_guard_aborts_before_writing(tmp_path):
     assert not out.exists()  # guard runs before anything is written
 
 
+def _build_shards_cli():
+    path = Path(__file__).resolve().parents[1] / "scripts" / "build_shards.py"
+    spec = importlib.util.spec_from_file_location("docrobust_scripts_build_shards", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _one_page_dir(tmp_path):
+    pages = tmp_path / "pages"
+    pages.mkdir()
+    Image.fromarray(_images(1)[0][1]).save(pages / "p0.png")
+    return pages
+
+
+def test_build_shards_cli_min_free_gb_refuses_cleanly(tmp_path, capsys):
+    cli, out = _build_shards_cli(), tmp_path / "never_created"
+    rc = cli.main(["--pages-dir", str(_one_page_dir(tmp_path)), "--subset", "shiftproject", "--out-dir", str(out),
+                   "--corruptions", "brightness", "--severities", "1", "--min-free-gb", "1e12"])
+    assert rc == 2 and not out.exists()  # the guard still runs before anything is written
+    assert "--min-free-gb" in capsys.readouterr().out  # and the message says how to lower it
+
+
+def test_build_shards_cli_min_free_gb_lowers_the_guard(tmp_path):
+    cli, out = _build_shards_cli(), tmp_path / "shards"
+    rc = cli.main(["--pages-dir", str(_one_page_dir(tmp_path)), "--subset", "shiftproject", "--out-dir", str(out),
+                   "--corruptions", "brightness", "--severities", "1", "--min-free-gb", "0"])
+    assert rc == 0
+    assert len(_read_jsonl(out / "shiftproject" / "manifest.jsonl")) == 1
+
+
+def test_build_shards_cli_reads_pages_one_at_a_time_with_identical_output(tmp_path):
+    """The CLI streams pages; the result must equal an all-at-once build: same manifest rows, same JPEG bytes."""
+    from docrobust.calibration.table import load_pages
+
+    pages = tmp_path / "pages"
+    pages.mkdir()
+    for image_id, arr in _images(4):
+        Image.fromarray(arr).save(pages / f"{image_id}.png")
+    streamed, eager = tmp_path / "streamed", tmp_path / "eager"
+    rc = _build_shards_cli().main(["--pages-dir", str(pages), "--subset", "shiftproject", "--out-dir", str(streamed),
+                                   "--corruptions", *_GRID["corruptions"], "--severities", *map(str, _GRID["severities"]),
+                                   "--jpeg-quality", "85", "--min-free-gb", "0"])
+    assert rc == 0
+    build.build_shard("shiftproject", load_pages(pages), out_dir=eager, jpeg_quality=85,
+                      config=build.BuildConfig(min_free_gb=0.0), **_GRID)
+    rows_s = _read_jsonl(streamed / "shiftproject" / "manifest.jsonl")
+    rows_e = _read_jsonl(eager / "shiftproject" / "manifest.jsonl")
+    assert len(rows_s) == 4 * 4 and rows_s == rows_e
+    for row in rows_s:
+        assert (streamed / row["path"]).read_bytes() == (eager / row["path"]).read_bytes()
+
+
+def test_build_shards_cli_keeps_the_page_refusals(tmp_path):
+    cli = _build_shards_cli()
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    with pytest.raises(FileNotFoundError):
+        cli.iter_pages(empty)
+    dup = tmp_path / "dup"
+    dup.mkdir()
+    Image.fromarray(_images(1)[0][1]).save(dup / "a.png")
+    Image.fromarray(_images(1)[0][1]).save(dup / "a.jpg")
+    with pytest.raises(ValueError, match="duplicate"):
+        cli.iter_pages(dup)
+    bad = tmp_path / "bad"
+    bad.mkdir()
+    (bad / "broken.png").write_bytes(b"not an image")
+    with pytest.raises(Exception):
+        cli.iter_pages(bad)  # unreadable files fail before the build starts, as before
+
+
+def test_build_shards_cli_min_free_gb_rejects_negative(tmp_path):
+    with pytest.raises(SystemExit):
+        _build_shards_cli().main(["--pages-dir", str(tmp_path), "--subset", "shiftproject", "--out-dir",
+                                  str(tmp_path / "o"), "--min-free-gb", "-1"])
+
+
 def test_build_shard_warns_when_hf_home_unset(tmp_path, monkeypatch, caplog):
     monkeypatch.delenv("HF_HOME", raising=False)
     with caplog.at_level(logging.WARNING, logger="docrobust.data.build"):

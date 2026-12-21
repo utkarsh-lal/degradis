@@ -16,7 +16,8 @@
 # docs/ENVIRONMENTS.md (section "pip check").
 #
 # TORCH BUILD: this file pins the CPU wheels (torch==2.12.1+cpu, torchvision==0.27.1+cpu)
-# so the lock resolves on any machine. The pods ran the SAME versions as CUDA
+# so the lock resolves on any machine (macOS has no +cpu build, so on macOS the two lines take the
+# plain 2.12.1 / 0.27.1 wheels; added 16 Dec 2026). The pods ran the SAME versions as CUDA
 # builds -- 2.12.1+cu126 / 0.27.1+cu126 on RTX 4090 hosts and 2.12.1+cu130 /
 # 0.27.1+cu130 on RTX 5090 (Blackwell) hosts, exactly as stamped on every result
 # row. For a GPU install replace the two torch lines with
@@ -119,8 +120,10 @@ sympy==1.14.0
 threadpoolctl==3.6.0
 tifffile==2026.6.1
 tokenizers==0.22.2
-torch==2.12.1+cpu
-torchvision==0.27.1+cpu
+torch==2.12.1+cpu ; platform_system != "Darwin"
+torch==2.12.1 ; platform_system == "Darwin"
+torchvision==0.27.1+cpu ; platform_system != "Darwin"
+torchvision==0.27.1 ; platform_system == "Darwin"
 tqdm==4.68.3
 transformers==5.12.1
 typer==0.25.1

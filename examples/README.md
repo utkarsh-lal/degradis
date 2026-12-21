@@ -35,7 +35,8 @@ from the DOI-archived deposit [`10.5281/zenodo.24406003`](https://doi.org/10.528
 (`data_cache/corpora/<subset>/`: page PNGs + `queries.jsonl` + `qrels.jsonl` + `corpus_manifest.csv`; build it from
 the pinned upstream revision with `python scripts/export_corpus.py --subsets <subset>`), and the released shard
 manifest (`data_cache/shards_v1/<subset>/manifest.jsonl`, from
-`hf download utkarsh-lal/degradis --repo-type dataset --local-dir data_cache/shards_v1`; the shipped JPEGs are optional). Override the locations with
+`hf download utkarsh-lal/degradis --repo-type dataset --include "shiftproject/manifest.jsonl" --local-dir data_cache/shards_v1`
+for the default subset, 23 MB; the shipped JPEGs are optional). Override the locations with
 `--store / --corpora-dir / --shards-dir` or `DEGRADIS_STORE / DEGRADIS_CORPORA / DEGRADIS_SHARDS`. The
 preflight names every missing input and how to obtain it (exit 2). Loader-tier subsets are refused on
 purpose: their page images are never redistributed.

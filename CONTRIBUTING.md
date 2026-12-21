@@ -20,7 +20,8 @@ hardware; what you submit is your model's result rows (a few hundred lines of JS
   retriever"; the template is `examples/quickstart_retriever.py`).
 - A GPU, for most models: one full pass encodes about 330,000 page images.
 - Disk space for the corrupted pages. The two subsets that can be downloaded take 22.7 GiB; all ten take several
-  times that. The shard builder will not start with less than 40 GB free.
+  times that. The shard builder will not start with less than 40 GB free (`--min-free-gb` lowers this for small
+  builds; one condition of one subset is at most about 2 GB).
 
 ### Steps
 
