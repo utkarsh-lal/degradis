@@ -8,7 +8,7 @@ repository document or the frozen canonical store does not support.
 | | |
 |---|---|
 | Dataset name | **Degradis** — a severity-controlled corruption-robustness benchmark for visual document retrievers (the Python package and CLI are still named `docrobust`; the benchmark name is Degradis) |
-| Datasheet version | For the v1.0.0 public release; first prepared 2026-09-06, updated 2026-10-17 |
+| Datasheet version | For the v1.0.0 public release; first prepared 2026-09-06, updated 2026-12-21 |
 | Maintainer / contact | Utkarsh Lal, Independent Researcher — utkarsh.lal.official1@gmail.com |
 | Dataset repository | [`utkarsh-lal/degradis`](https://huggingface.co/datasets/utkarsh-lal/degradis) on Hugging Face |
 | Code repository | <https://github.com/utkarsh-lal/degradis> |
@@ -16,10 +16,6 @@ repository document or the frozen canonical store does not support.
 | Taxonomy version | v1.0 (LOCKED 2026-07-02, `configs/taxonomy.yaml`) |
 | Code license | MIT (`LICENSE`); vendored ImageNet-C functions Apache-2.0 (`NOTICE`) |
 | Data licenses | Per subset, inherited from upstream; the generated look-alike pages CC-BY-4.0 — see §6 |
-
-> Release status note. The dataset repository is private at the time of writing and
-> becomes public only after the author's manual review. Links marked *inserted at
-> release* are placeholders by design (no URL is asserted before the public flip).
 
 ---
 
@@ -579,8 +575,10 @@ not yet computed.
 - Severities are ordinal within a type; never treat equal indices as equal difficulty
   across types (use the band table or mCE normalization).
 - Corruptions are single-page, synthetic, parametric and non-adversarial; real
-  pipelines compose degradations. Do not read Degradis as a real-degradation proxy
-  without the (pending) synthetic-to-real check.
+  pipelines compose degradations. A check on two public real-capture datasets
+  (Real5-OmniDocBench and PureDocBench; English, Latin script) found that the synthetic
+  results predict most of the real retrieval loss, but it does not cover every kind of
+  real damage; its files ship in a later release.
 - The corpus skews English (8/10 subsets) and the retriever fleet concentrates on
   Qwen-VL backbones; the calibration engine and the Tesseract pack are script-biased
   (English; Latin script) and the panel covers 7/10 subsets. Mitigations used in the
@@ -610,8 +608,9 @@ not yet computed.
 ## 6. Distribution
 
 **6.1 Will the dataset be distributed to third parties?**
-Yes, publicly, after the author's release review. Until then the staging repository
-is private, and no loader-tier image is ever redistributed in any state.
+Yes. Release v1.0.0 is public: the dataset on Hugging Face, the code on GitHub and the
+frozen deposit on Zenodo (links at the top of this datasheet). No loader-tier image is
+ever redistributed.
 
 **6.2 How will the dataset be distributed?**
 - **Dataset repository** (Hugging Face; `utkarsh-lal/degradis`): the Tier-1 corrupted
@@ -632,8 +631,7 @@ Shipped file layout: `<subset>/<corruption>/s<severity>/<image_id>.jpg` plus
 `<subset>/manifest.jsonl`.
 
 **6.3 When will the dataset be distributed?**
-At the public flip following the release review; the paper's release links are
-inserted at that time.
+It is distributed now: release v1.0.0 is public, and the paper links to it.
 
 **6.4 Under what license and terms of use?**
 
@@ -719,8 +717,7 @@ DOI versions). The documented bump rules:
   system is a harness wrapper run through the same provenance stamps and clean-score
   gate. Each ships as a version bump.
 
-Proposed semver mapping for the public line (v1.0.0 at the public flip; to be
-confirmed by the author): **MAJOR** — any change that alters existing corrupted pixels
+Semver mapping for the public line (v1.0.0 is the first public release): **MAJOR** — any change that alters existing corrupted pixels
 or their identity (taxonomy/severity/seed-scheme/encode-policy change, upstream re-pin,
 identifier change); **MINOR** — additive changes that leave every existing cell
 byte-identical (new subsets, conditions, systems, analyses; the v1.1 roadmap) and
