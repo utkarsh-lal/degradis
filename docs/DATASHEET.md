@@ -102,9 +102,12 @@ labels (3.4).
 
 Tier totals on the v1.0 grid: Tier 1 = 1,277 pages / 1,763 queries; Tier 2 = 5,452 pages /
 2,180 queries (1,347 / 2,043 and 5,382 / 1,900 until tabfquad moved to Tier 2 on
-2026-09-25). The last two rows are the v1.1 hard split (`grid="v1.1"`, counts measured
+2026-09-25). The last two rows are the v1.1 hard set (`grid="v1.1"`, counts measured
 2026-09-25 from the pinned parquet files, never pooled with the v1.0 macro): 2 subsets,
 5,222 pages, 1,361 queries.
+Page sizes: the annual reports (`vidore_v3_finance_en`) are 1700×2200 pixels, the earnings
+slides (`realmmrag_finslides`) mostly 1080×658 or 1188×968, and the generated look-alike
+pages (`template_collapse_v1_1`) 1654×2339.
 Two further registry entries are Tier 3 *eval-only* placeholders (RVL-CDIP, Tobacco3482:
 UCSF Industry Documents Library terms; IDs + scores only, never images). They were
 reserved for a real-degradation check that the real-capture check of §5.4 has replaced;
