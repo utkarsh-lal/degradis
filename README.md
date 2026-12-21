@@ -54,8 +54,8 @@ OCR-measured legibility, and at equal legibility, smaller pixel change does not 
 (pooled *r* = −0.574 over 4,800 full-grid cells);
 defocus blur costs a 44.6 % mean relative nDCG@5 drop at severity 4 while nine of twelve
 types cost under 5 %; the OCR-versus-visual verdict is a property of the OCR engine, not the
-paradigm; corrupting the gold page costs the ten-system visual fleet 2.6 nDCG points more
-than corrupting distractors.
+paradigm; corrupting the gold page costs the ten visual systems, on average, 2.6 nDCG points
+more than corrupting distractors.
 
 **Query protocol.** Degradis keeps every query row of the upstream test splits, including duplicate query texts (docvqa 49, tatdqa 17, infovqa 6 surplus copies); qrels are per query row. The ViDoRe leaderboard evaluator merges identical query texts, so Degradis clean scores on docvqa run below leaderboard values for the same model.
 
@@ -447,7 +447,7 @@ the rationale for every demotion: [`LICENSING.md`](LICENSING.md).
 | **Redistributable, generated** (1) | template_collapse_v1_1, the look-alike pages (1,600 pages in 200 families of eight / 4,800 queries, each in two phrasings) | the generated pages and their queries; generator `docs/v1_1/ws_c/gen_families.py` with its seeds and pixel-checksum pin; corrupted versions regenerate with the loader | CC-BY-4.0 (Degradis-authored: fictitious entities and figures, no third-party content) |
 | **Loader-only** (8) | tabfquad (70 / 280; table crops from unnamed sources, per-image rights not established — moved here 2026-09-25, keeps its checksum manifest), syntheticdocqa_{artificial_intelligence, energy, government_reports, healthcare_industry}, docvqa, infovqa, arxivqa | the transform only: corruption code + deterministic loader; pixels regenerate from the pinned upstream pages | upstream tags cover compilations, not images (e.g. arxivqa's CC-BY-SA tag vs. arXiv-figure rights) — never redistributed |
 | **Loader-only, financial pages** (2) | vidore_v3_finance_en (D1: 2,942 / 309), realmmrag_finslides (D2: 2,280 / 1,052) — the hard split | the transform only, as for the eight subsets above: pixels regenerate from the pinned upstream pages | inherited: CC-BY-4.0 on ILLUIN's queries and qrels (D1; its pages are publicly available SEC filings, whose licensing the upstream card leaves with their publishers); CDLA-Permissive-2.0 (D2) — no page image is redistributed; the text of 228 D2 queries and their answers ships with the real slide families under that license (`NOTICE`) |
-| **Eval-only** (2) | rvl_cdip, tobacco3482 (real-degradation external-validity flank, planned) | IDs + scores, never images | UCSF Industry Documents Library terms |
+| **Eval-only** (2) | rvl_cdip, tobacco3482 (registry entries only; no scores published) | IDs + scores, never images | UCSF Industry Documents Library terms |
 | Code | this repository | loader, corruption code, calibration, evaluation, harness | MIT (`LICENSE`); vendored ImageNet-C / imagecorruptions functions Apache-2.0 (`NOTICE`) |
 
 100 % of the benchmark regenerates from published seeds (bit-identically within a platform class):
@@ -526,7 +526,7 @@ collected.
 
 - Retrieval evaluation of the locked compound `dim_scan` condition (generation ships now;
   its matrices do not).
-- **Done (reported in the paper, Sect. 5.6):** the fleet-wide template-collapse extension:
+- **Done (reported in the paper, Sect. 5.6):** the template-collapse extension to all systems:
   all 15 rows, OCR baselines, and an element-targeted stratum (table cell, figure, body
   text), on the 1,600 generated look-alike pages, with the tests H6 and H7 (the
   pilot covers one single- and one multi-vector model).

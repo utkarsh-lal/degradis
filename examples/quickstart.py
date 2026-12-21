@@ -144,7 +144,7 @@ class Config:
                             help="manifest rows regenerated + verified in step 1 (default 6)")
         parser.add_argument("--sample-seed", type=int, default=cls.sample_seed)
         parser.add_argument("--h3-models", nargs="+", default=None,
-                            help="model_ids for the step-4 fleet (default: the visual-10)")
+                            help="model_ids for step 4 (default: the ten visual systems)")
         parser.add_argument("--skip-cli", action="store_true",
                             help="step 1: do not spawn the scripts/verify.py subprocess")
         parser.add_argument("--steps", default="1,2,3,4,5",
@@ -307,7 +307,7 @@ def preflight(cfg: Config, steps: list[int] | None = None) -> None:
                        "download the matrices_merged_v2 archives from the Degradis archive deposit and unpack them at the repository root"))
     if 4 in steps:
         clean = _matrix_base(cfg, cfg.h3_models[0], "clean").with_suffix(".npz")
-        checks.append(("clean matrix for the H3 fleet", clean, clean.is_file(),
+        checks.append(("clean matrix for the H3 systems", clean, clean.is_file(),
                        "same matrices archives as above (H3 needs every condition of the subset)"))
     missing = []
     for label, path, ok, hint in checks:
@@ -580,7 +580,7 @@ def step4_h3_recomposition(cfg: Config) -> StepResult:
         if _matrix_base(cfg, m, "clean").with_suffix(".npz").is_file():
             models.append(m)
         else:
-            _note(f"{m}: no clean matrix for {cfg.subset} in the store - excluded from the fleet")
+            _note(f"{m}: no clean matrix for {cfg.subset} in the store - excluded from the average")
     if not models:
         raise QuickstartError(f"no H3 models available for {cfg.subset}")
 
@@ -646,7 +646,7 @@ def step4_h3_recomposition(cfg: Config) -> StepResult:
 
     dq = np.mean(np.vstack(fleet_dq), axis=0)  # unit = query, averaged over models x conditions
     effect = 100.0 * float(np.mean(dq))
-    _ok(f"fleet effect for {cfg.subset} ({len(models)} systems x {n_cond_total // len(models)} conditions): "
+    _ok(f"mean effect for {cfg.subset} ({len(models)} systems x {n_cond_total // len(models)} conditions): "
         f"targeted - background = {effect:+.6f} pts")
     res.verified.append(f"H3 effect {effect:+.4f} pts composed from {len(models)} x {n_cond_total // len(models)} matrices")
     res.details.update({"models": models, "per_model": per_model, "effect_pts": effect})
@@ -664,7 +664,7 @@ def step4_h3_recomposition(cfg: Config) -> StepResult:
             res.verified.append("paper's per-subset H3 effect reproduced")
             res.details["canonical_effect_pts"] = paper
     elif cfg.canonical.is_file():
-        _note("fleet differs from the visual-10; the canonical per-subset effect is not comparable")
+        _note("the systems differ from the ten visual systems; the canonical per-subset effect is not comparable")
     res.seconds = time.perf_counter() - t0
     return res
 

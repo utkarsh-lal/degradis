@@ -106,9 +106,9 @@ Tier totals on the v1.0 grid: Tier 1 = 1,277 pages / 1,763 queries; Tier 2 = 5,4
 2026-09-25 from the pinned parquet files, never pooled with the v1.0 macro): 2 subsets,
 5,222 pages, 1,361 queries.
 Two further registry entries are Tier 3 *eval-only* placeholders (RVL-CDIP, Tobacco3482:
-UCSF Industry Documents Library terms; IDs + scores only, never images) reserved for a
-real-degradation external-validity check; **no v1.0 score is published on them** (their
-retrieval-task design is open).
+UCSF Industry Documents Library terms; IDs + scores only, never images). They were
+reserved for a real-degradation check that the real-capture check of §5.4 has replaced;
+**no score is published on them**.
 
 *Corruption grid:* 12 core types × 4 severities = 48 corrupted conditions + clean = 49
 conditions per page; the compound `dim_scan` adds 4 more variants (53 per page in the
@@ -568,8 +568,7 @@ shipped matrices; engine-isolated OCR contrasts at matched cells; held-out-CER
 legibility and fragility-covariate regressions on the calibration table; recomputing
 any league table bit-exactly from the frozen store. With a GPU: scoring a new
 retriever on any condition through the harness (wrapper stub + clean-sanity gate), and
-the v1.1 experiments in §7. Real-degradation transfer (eval-only tier) is designed but
-not yet computed.
+the v1.1 experiments in §7.
 
 **5.4 Is there anything about the composition or collection that might impact future uses?**
 - Severities are ordinal within a type; never treat equal indices as equal difficulty
@@ -579,7 +578,7 @@ not yet computed.
   (Real5-OmniDocBench and PureDocBench; English, Latin script) found that the synthetic
   results predict most of the real retrieval loss, but it does not cover every kind of
   real damage; its files ship in a later release.
-- The corpus skews English (8/10 subsets) and the retriever fleet concentrates on
+- The corpus skews English (8/10 subsets) and the evaluated retrievers concentrate on
   Qwen-VL backbones; the calibration engine and the Tesseract pack are script-biased
   (English; Latin script) and the panel covers 7/10 subsets. Mitigations used in the
   paper: per-subset bands, macro-averaging, matched-backbone contrasts.
@@ -748,13 +747,11 @@ used (code↔config taxonomy test, `verify` CLI, anchor-gated merge, clean-score
    seen vs held-out corruption families and in-corpus vs out-of-corpus pages, with
    adapters restricted to permissively licensed bases. Deferred in full.
 2. **`dim_scan` retrieval evaluation** of the locked compound condition.
-3. **Fleet-wide template-collapse extension** — done and reported in the paper
+3. **Template-collapse extension to all systems** — done and reported in the paper
    (Sect. 5.6): all 15 systems, OCR baselines and an element-targeted stratum (table
    cell, figure, body text) on the 1,600 generated look-alike pages, with the
    tests H6 and H7 (the pilot covered one layout genre and one single- vs
    one multi-vector model).
-Open extensions (design stated, not scheduled): the real-degradation transfer study on
-the eval-only tier.
 
 **7.8 Bus factor and the survivable core**
 Degradis has a single maintainer and, at the time of writing, no named co-maintainer.
