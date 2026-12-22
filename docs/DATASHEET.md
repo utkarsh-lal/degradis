@@ -71,7 +71,8 @@ Degradis has four kinds of instances, all keyed to the same page identifiers:
    and a cross-type band table.
 4. **Score-store rows and matrices** — per (system, subset, condition) retrieval
    metrics in a frozen store, backed by persisted fp16 query×page score matrices from
-   which every published metric recomputes bit-exactly.
+   which every published metric recomputes bit-exactly on ViDoRe V1; results on the hard set
+   and the look-alike pages recompute to floating-point precision.
 
 Queries and relevance judgements (qrels) of the ViDoRe V1 and financial subsets are
 inherited unchanged from upstream. The 1,600 look-alike pages and their 4,800 queries (each
@@ -144,6 +145,9 @@ over 15 evaluated systems —
 | Full grid (10) | `Alibaba-NLP/gme-Qwen2-VL-2B-Instruct`, `ModernVBERT/colmodernvbert`, `MrLight/dse-qwen2-2b-mrl-v1`, `OpenSearch-AI/Ops-Colqwen3-4B`, `vidore/colpali-v1.3`, `vidore/colqwen2-v1.0`, `vidore/colqwen2.5-v0.2`, `Qwen/Qwen3-VL-Embedding-2B`, `jinaai/jina-embeddings-v4#multi`, `jinaai/jina-embeddings-v4#single` | 49 conditions × 10 subsets | 490 |
 | Reduced grid (2) | `nvidia/llama-nemotron-colembed-vl-3b-v2`, `TomoroAI/tomoro-colqwen3-embed-8b` | clean + 12 types × severities {2, 4} × 10 subsets | 250 |
 | OCR pipelines (3) | `ocr/bm25-tesseract` (243: 4 subsets × 49 + energy 47/49), `ocr/bm25-surya` (152), `ocr/bge-m3-surya` (152: 6 subsets × 25 + smoke) | partial panels, as stated | — |
+
+On the hard set and the look-alike pages, the three OCR pipelines run on clean pages,
+defocus blur s1–s4, and motion blur and ink bleed at s4.
 
 Five `vidore/colSmol-256M` pilot cells are present in the store and excluded from every
 aggregate. The fp16 score matrices behind the store total 1.9 GB.
@@ -493,7 +497,9 @@ the engine held out of every baseline row. Lock basis: all 13 mean ΔCER ladders
 monotone non-decreasing s1→s4 and every per-type severity trend is positive at
 Holm-adjusted p < 0.001 (slopes +0.0012 to +0.2726 per step). Three further OCR engines re-read all 225 calibration pages
 (the 175-page panel and the two 25-page financial panels) as a check: Surya 0.17.1,
-PaddleOCR 3.8.0 (document unwarping off) and Tesseract 4.1.1. Severity indices are
+PaddleOCR 3.8.0 (document unwarping off) and Tesseract 4.1.1 (`--psm 3`; French and English
+packs, `fra+eng`, on the two French subsets, English elsewhere; unlike the Tesseract retrieval
+pipeline below, which used the English pack only). Severity indices are
 **within-type ordinal, not cross-type cardinal**: at a fixed nominal level the type
 means span ≈136–265× in ΔCER, and 31 of 156 ordered type pairs invert the s1/s4
 ordering. Cross-type comparison goes through the band table (or mCE normalization),
