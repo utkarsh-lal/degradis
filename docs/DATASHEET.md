@@ -491,7 +491,9 @@ measured for grayscale SSIM, MS-SSIM and ΔCER = `jiwer.cer(OCR(clean), OCR(corr
 on whitespace-normalized text from **docTR** (python-doctr 1.0.1 on torch 2.12.1+cu126),
 the engine held out of every baseline row. Lock basis: all 13 mean ΔCER ladders are
 monotone non-decreasing s1→s4 and every per-type severity trend is positive at
-Holm-adjusted p < 0.001 (slopes +0.0012 to +0.2726 per step). Severity indices are
+Holm-adjusted p < 0.001 (slopes +0.0012 to +0.2726 per step). Three further OCR engines re-read all 225 calibration pages
+(the 175-page panel and the two 25-page financial panels) as a check: Surya 0.17.1,
+PaddleOCR 3.8.0 (document unwarping off) and Tesseract 4.1.1. Severity indices are
 **within-type ordinal, not cross-type cardinal**: at a fixed nominal level the type
 means span ≈136–265× in ΔCER, and 31 of 156 ordered type pairs invert the s1/s4
 ordering. Cross-type comparison goes through the band table (or mCE normalization),
