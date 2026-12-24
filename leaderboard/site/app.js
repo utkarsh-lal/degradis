@@ -7,7 +7,6 @@ const BIBTEX = `@misc{lal2026degradis,
   title        = {Degradis: A Severity-Controlled Corruption-Robustness Benchmark for
                   Visual Document Retrieval},
   year         = {2026},
-  howpublished = {arXiv preprint},
   note         = {Data and code: doi:10.5281/zenodo.24406003}
 }`;
 

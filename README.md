@@ -4,7 +4,6 @@
 [![Leaderboard](https://img.shields.io/website?url=https%3A%2F%2Futkarsh-lal.github.io%2Fdegradis%2F&label=leaderboard&up_message=online&down_message=offline)](https://utkarsh-lal.github.io/degradis/)
 [![Dataset](https://img.shields.io/badge/dataset-Hugging%20Face-1b4f8a)](https://huggingface.co/datasets/utkarsh-lal/degradis)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24406003.svg)](https://doi.org/10.5281/zenodo.24406003)
-[![Paper](https://img.shields.io/badge/paper-arXiv%3A2612.20428-1b4f8a)](https://arxiv.org/abs/2612.20428)
 [![License](https://img.shields.io/badge/license-MIT%20code%20%C2%B7%20CC%20BY%204.0%20data-1b4f8a)](LICENSING.md)
 
 **A severity-controlled, OCR-calibrated corruption-robustness benchmark for visual
@@ -25,7 +24,7 @@ matrices.
 >
 > **Release links.** Dataset repository: [`utkarsh-lal/degradis`](https://huggingface.co/datasets/utkarsh-lal/degradis) on Hugging Face. Code
 > repository: <https://github.com/utkarsh-lal/degradis>. Archival deposit (score files, manifests, code snapshot):
-> [`10.5281/zenodo.24406003`](https://doi.org/10.5281/zenodo.24406003) on Zenodo. Paper: [arXiv:2612.20428](https://arxiv.org/abs/2612.20428).
+> [`10.5281/zenodo.24406003`](https://doi.org/10.5281/zenodo.24406003) on Zenodo.
 > **Leaderboard:** <https://utkarsh-lal.github.io/degradis/>. To add a model, see
 > [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -583,10 +582,6 @@ machine-readable form (GitHub's *Cite this repository* reads it).
   title        = {Degradis: A Severity-Controlled Corruption-Robustness Benchmark for
                   Visual Document Retrieval},
   year         = {2026},
-  eprint       = {2612.20428},
-  archivePrefix = {arXiv},
-  primaryClass = {cs.IR},
-  url          = {https://arxiv.org/abs/2612.20428},
   note         = {Data and code: doi:10.5281/zenodo.24406003}
 }
 ```

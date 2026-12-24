@@ -43,7 +43,7 @@ LINKS = {
     "code": "https://github.com/utkarsh-lal/degradis",
     "data": "https://huggingface.co/datasets/utkarsh-lal/degradis",
     "archive": "https://doi.org/10.5281/zenodo.24406003",
-    "paper": "",  # the arXiv link goes here once the paper is announced
+    "paper": "",  # a link to the paper; empty = not shown
     "submit": "https://github.com/utkarsh-lal/degradis/blob/main/CONTRIBUTING.md",
 }
 

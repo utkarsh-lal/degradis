@@ -1,5 +1,4 @@
 # Citation metadata for Degradis (Citation File Format 1.2.0).
-# The paper is on arXiv: 2612.20428 (https://arxiv.org/abs/2612.20428).
 cff-version: 1.2.0
 message: >-
   If you use Degradis (the benchmark, the corrupted corpus, the loader, the calibration
@@ -59,7 +58,3 @@ preferred-citation:
     - family-names: Chikkankod
       given-names: Arjun Vinayak
   year: 2026
-  doi: "10.48550/arXiv.2612.20428"
-  url: "https://arxiv.org/abs/2612.20428"
-  notes: >-
-    arXiv preprint arXiv:2612.20428 [cs.IR].
