@@ -1,26 +1,4 @@
-# Degradis public-tree allowlist (path-exact). One repo-relative path per line;
-# lines starting with '#' and blank lines are ignored. Regenerate per
-# docs/release/PUBLIC_ALLOWLIST.md section 7; keep the two lists identical.
-# 184 tracked at HEAD 0e6bae5 + 4 untracked 2026-09-12 additions + these 2 release files = 190 paths.
-# + 3 on 2026-09-21 (pseudonymization manifest, script, test) = 193 paths.
-# + 1 on 2026-09-21 (examples/quickstart_corruption.py, README extension guides) = 194 paths.
-# + 1 on 2026-09-25 (.gitattributes: data files stored byte-exact so recorded SHA-256 values verify) = 195 paths.
-# - 7 + 1 on 2026-09-25 (superseded 12-page and 39-page drafts removed; main_readable.tex added, shipped comment-stripped per B10) = 189 paths.
-# + 167 and - 4 on 2026-10-18 (whole study: newer analyses and their inputs, pseudonymized stores, tools, tests; internal release notes removed) = 352 paths.
-# + 4 on 2026-10-18 (public-tree build of the numbers file: build_riskcheck, public_inputs, check_public_build, its test) = 356 paths.
-# + 3 on 2026-10-18 (the public-tree scanner and its test; pod_prebuild.sh, read by test_generated_corpus) = 359 paths.
-# + 12 on 2026-10-25 (the six new figures of the paper, PDF and CSV each) = 371 paths.
-# - 5 on 2026-10-25 (author: no analysis plan or deviations record goes public: docs/DEVIATIONS.md, docs/METHODS.md,
-#   docs/PROJECT_LOG.md, docs/v1_1/PREREG_HASHES.txt, main_readable.tex; test_explorer now reads main_long.tex) = 366 paths.
-# + 2 on 2026-10-25 (label_evidence.py, with the InternVL MIT notice in NOTICE, and LICENSES/MIT-OpenGVLab.txt) = 368 paths.
-# + 3 on 2026-10-25 (author's go: the FinSlides query text of the real slide families, with the official
-#   CDLA-Permissive-2.0 text from the SPDX licence list, which section 2.1 of that licence requires) = 371 paths.
-# + 6 on 2026-10-25 (the three optional figures of the paper, PDF and CSV each) = 377 paths.
-# - 2 + 2 on 2026-10-30 (author: no leaderboard page, so build_explorer and its test stay private; the per-condition
-#   checksum check of the financial and look-alike pages, script and test, joins) = 377 paths.
-# + 32 on 2026-12-13 (author's go: the leaderboard page, its submission check and data, the contributor guide,
-#   the GitHub workflows, issue form and pull-request template, and public_update.py) = 409 paths.
-# + 1 on 2026-12-20 (tests/test_public_update.py, the tests of public_update.py --hold) = 410 paths.
+# Every file of this repository, one path per line. Lines starting with '#' are ignored.
 .gitattributes
 .github/ISSUE_TEMPLATE/config.yml
 .github/ISSUE_TEMPLATE/leaderboard.yml
@@ -76,10 +54,7 @@ docs/calibration/calibration_raw.jsonl
 docs/calibration/calibration_table.csv
 docs/calibration/ocr_clean.jsonl
 docs/calibration/type_severity_dcer.csv
-docs/paper/audits/long_v11/README.md
-docs/paper/audits/long_v11/compare_independent.py
-docs/paper/audits/long_v11/crosscheck_long.py
-docs/paper/audits/robustvisrag_check_2026-10-17.md
+docs/paper/REBUILDING_THE_NUMBERS.md
 docs/paper/build_canonical.py
 docs/paper/build_factcheck.py
 docs/paper/build_ps0.py
@@ -97,37 +72,7 @@ docs/paper/figures/dse_severity_response_infovqa.svg
 docs/paper/figures/dse_severity_response_syntheticdocqa_ai.csv
 docs/paper/figures/dse_severity_response_syntheticdocqa_ai.png
 docs/paper/figures/dse_severity_response_syntheticdocqa_ai.svg
-docs/paper/latex/figures/dse_s4_relative_drop.png
-docs/paper/latex/figures/dse_severity_response_infovqa.png
-docs/paper/latex/figures/dse_severity_response_syntheticdocqa_ai.png
-docs/paper/latex/figures/fig1_dse_ladders.pdf
-docs/paper/latex/figures/fig1_dse_ladders.png
-docs/paper/latex/figures/fig_calibration.csv
-docs/paper/latex/figures/fig_calibration.pdf
-docs/paper/latex/figures/fig_engine_verdict.csv
-docs/paper/latex/figures/fig_engine_verdict.pdf
-docs/paper/latex/figures/fig_examples.csv
-docs/paper/latex/figures/fig_examples.pdf
-docs/paper/latex/figures/fig_heatmap_s4.csv
-docs/paper/latex/figures/fig_heatmap_s4.pdf
-docs/paper/latex/figures/fig_lookalike.csv
-docs/paper/latex/figures/fig_lookalike.pdf
-docs/paper/latex/figures/fig_pair.csv
-docs/paper/latex/figures/fig_pair.pdf
-docs/paper/latex/figures/fig_pixels_vs_ocr.csv
-docs/paper/latex/figures/fig_pixels_vs_ocr.pdf
-docs/paper/latex/figures/fig_quality_vs_robustness.csv
-docs/paper/latex/figures/fig_quality_vs_robustness.pdf
-docs/paper/latex/figures/fig_readability.csv
-docs/paper/latex/figures/fig_readability.pdf
-docs/paper/latex/figures/fig_response_curves.csv
-docs/paper/latex/figures/fig_response_curves.pdf
-docs/paper/latex/figures/fig_where.csv
-docs/paper/latex/figures/fig_where.pdf
-docs/paper/latex/main_long.tex
-docs/paper/latex/references.bib
 docs/paper/make_figures.py
-docs/paper/make_figures_v11.py
 docs/paper/mediation_numbers.json
 docs/paper/public_inputs.py
 docs/paper/raw/matrix-w16-p1.results.jsonl
@@ -145,7 +90,6 @@ docs/release/PSEUDONYMIZATION_MANIFEST.json
 docs/release/PSEUDONYMIZATION_MANIFEST_PATHS.json
 docs/release/PSEUDONYMIZATION_MANIFEST_V1_1.json
 docs/release/PUBLIC_TREE.md
-docs/release/build_arxiv_package.py
 docs/release/build_public_tree.py
 docs/release/check_links.py
 docs/release/check_public_tree.py

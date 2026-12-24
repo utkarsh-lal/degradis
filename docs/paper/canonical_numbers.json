@@ -46793,7 +46793,7 @@
  "factcheck_2026_10": {
   "provenance": {
    "canonical_version": "2.1.0",
-   "readme": "values recomputed from primary files for the 2026-10-17 fact check of the long paper",
+   "readme": "values recomputed from primary files for the 2026-10-17 fact check of the paper",
    "stores": {
     "merged_v2": "a39d03b202004e9f7f66eed75c2e23525cf3143557627aeebb3c9dcad99adea9",
     "v1_1": "8a6e14f2f3d608b6dbc9a08a6be94467b5efc8af6d777172186d9555c3c20f6a"
@@ -47102,7 +47102,7 @@
  "riskcheck_2026_10": {
   "provenance": {
    "canonical_version": "2.2.0",
-   "readme": "values the correction of the long paper cites after the 2026-10-17 risk check; copied from, or computed (Spearman rho, ranks) on, the inputs below; every earlier section is byte-identical to canonical v2.1.0"
+   "readme": "values the correction of the paper cites after the 2026-10-17 risk check; copied from, or computed (Spearman rho, ranks) on, the inputs below; every earlier section is byte-identical to canonical v2.1.0"
   },
   "inputs": {
    "jpeg_path_check": {

@@ -11,8 +11,7 @@ repository from scratch:
   4. swaps in the pseudonymized copies (``docs/release/PSEUDONYMIZATION_MANIFEST*.json``): a file is
      replaced only when the exported blob has the manifest's private SHA-256 and the staged copy under
      ``--overlay`` has its public SHA-256;
-  5. applies the public transforms: comments stripped from the paper sources (``.tex``; the same
-     function as the arXiv package) and loader-tier rows removed from ``docs/calibration/ocr_clean.jsonl``
+  5. applies the public transform: loader-tier rows removed from ``docs/calibration/ocr_clean.jsonl``
      (only subsets the registry marks redistributable keep their OCR text);
   6. ``git init -b main`` in ``--out`` and one commit with the public identity set on the command line
      ("Utkarsh Lal" <utkarsh.lal.official1@gmail.com>), author and committer dates in UTC (``--date``);
@@ -44,7 +43,6 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build_arxiv_package import strip_comments  # noqa: E402
 
 PUBLIC_NAME = "Utkarsh Lal"
 PUBLIC_EMAIL = "utkarsh.lal.official1@gmail.com"
@@ -204,15 +202,8 @@ def main(argv: list[str] | None = None) -> int:
         shutil.copyfile(staged, out / rel)
         swapped.append(rel)
 
-    # 5. transforms
+    # 5. transform
     transformed = []
-    for rel in paths:
-        if rel.endswith(".tex"):
-            text = (out / rel).read_text(encoding="utf-8")
-            clean = strip_comments(text)
-            if clean != text:
-                (out / rel).write_text(clean, encoding="utf-8", newline="\n")
-                transformed.append(f"{rel} (comments stripped)")
     if OCR_TEXT in paths:
         keep = redistributable_subsets(out)
         data, n_all, n_kept = filter_ocr_text((out / OCR_TEXT).read_bytes(), keep)

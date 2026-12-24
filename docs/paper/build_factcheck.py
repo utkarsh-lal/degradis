@@ -1,6 +1,6 @@
 """Canonical section "factcheck_2026_10" (builder v4.1, canonical v2.1.0, 2026-10-17).
 
-Small values the 2026-10-17 fact check of the long paper needs, recomputed from primary files so that every
+Small values the 2026-10-17 fact check of the paper needs, recomputed from primary files so that every
 number the paper prints has a canonical source:
 
   rotation_s4_surya_panel  V10 fleet R at rotation s4 on the six Surya (S6) subsets, beside the Surya rows
@@ -142,7 +142,7 @@ def build_factcheck(repo, vis10, vis12):
                                            ("factcheck_2026_10", "provenance", "stores", "merged_v2")),
               "v1_1": PI.input_sha256("results/v1_1/results.jsonl", ("factcheck_2026_10", "provenance", "stores", "v1_1"))}
     return {"provenance": {"canonical_version": "2.1.0",
-                           "readme": "values recomputed from primary files for the 2026-10-17 fact check of the long paper",
+                           "readme": "values recomputed from primary files for the 2026-10-17 fact check of the paper",
                            "stores": stores},
             "rotation_s4_surya_panel": rot, "shiftproject_clean": shift, "jina_batch_d1": jb,
             "equivalence_checks": eq, "real_slide_families": real}

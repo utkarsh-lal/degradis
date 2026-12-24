@@ -423,7 +423,6 @@ module's `MODEL_SPECS` and summarized in `LICENSING.md`.
 | Shard manifests | `utkarsh-lal/degradis/<subset>/manifest.jsonl` (the two subsets shipped as images), `utkarsh-lal/degradis/manifests/<subset>/manifest.jsonl` (the eight code-only ViDoRe V1 subsets) | one row per cell: `seed`, decoded-pixel `checksum`, `file_sha256`, `bytes`, `path`. The financial subsets and the look-alike pages have no per-image manifest: their check is one digest per condition in the result rows (`scripts/verify_condition_digests.py`) |
 | License audit snapshots | `audit/2026-07-01/` | dated upstream-card snapshots behind the tier decisions; re-run `scripts/license_audit.py` for drift |
 | Provenance notes | `docs/RESULTS_PROVENANCE.md` | the chain from upstream page to published number and what verifies each link |
-| Paper source | `docs/paper/latex/main_long.tex` | 11 figures under `docs/paper/latex/figures/` (`fig_*.pdf`, each with the CSV of what it plots, built by `docs/paper/make_figures_v11.py`) |
 | Datasheet | `docs/DATASHEET.md` | motivation, composition, collection, preprocessing, uses, distribution, maintenance |
 
 Every published score references the tuple *(upstream HF revision, corruption-code version,

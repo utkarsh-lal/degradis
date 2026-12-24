@@ -17,31 +17,13 @@ results/v1_1_jpeg_control/matrices/
 *.pre-fixpass.bak
 *.pre-*.bak
 docs/paper/*.pre-rename.bak
-docs/paper/latex/*.aux
-docs/paper/latex/*.bbl
-docs/paper/latex/*.blg
-docs/paper/latex/*.log
-docs/paper/latex/*.fls
-docs/paper/latex/*.fdb_latexmk
-docs/paper/latex/*.out
 
 # ---- release hygiene (B7, 2026-09-06) ----------------------------------------
 # NOTE: ignore rules do not untrack files already committed; the hygiene report
 # (docs/release/HYGIENE_REPORT.md) lists the tracked files to `git rm --cached`.
 
-# LaTeX build artifacts in the arXiv tree (the latex/ tree is covered above).
-# main.bbl is deliberately NOT ignored: arXiv uploads need it.
-docs/paper/arxiv/*.aux
-docs/paper/arxiv/*.blg
-docs/paper/arxiv/*.log
-docs/paper/arxiv/*.fls
-docs/paper/arxiv/*.fdb_latexmk
-docs/paper/arxiv/*.out
 docs/paper/*/*.synctex.gz
-docs/paper/latex/pdflatex*.fls
 
-# Packaged submission bundles and review copies: regenerated from the .tex
-# sources and delivered to the author out-of-band, never part of the tree.
 docs/paper/*.zip
 docs/paper/*.docx
 

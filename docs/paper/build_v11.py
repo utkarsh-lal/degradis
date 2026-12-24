@@ -1,7 +1,7 @@
 """Canonical v2.0.0: the "v1_1" top-level section of canonical_numbers.json.
 
 Called by build_canonical.py after the frozen v1.0 sections ("registered" and earlier), which it
-leaves byte-identical. Every v1.1 number the long paper cites comes from here.
+leaves byte-identical. Every v1.1 number the paper cites comes from here.
 
 Inputs (all committed or regenerable; each file's SHA-256 is recorded in v1_1.provenance):
   results/v1_1/results.jsonl                 Campaign A store (1,683 cells, merge 4b73a7a)

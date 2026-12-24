@@ -1,6 +1,6 @@
 """Canonical section "riskcheck_2026_10" (builder v4.2, canonical v2.2.0, 2026-10-17).
 
-Pins the values a correction of the long paper cites after the 2026-10-17 risk check, so that each one has a
+Pins the values a correction of the paper cites after the 2026-10-17 risk check, so that each one has a
 canonical source:
 
   v10_container_ratio_proxy        ViDoRe V1 side of the JPEG-path proxy: per visual row, the median, minimum
@@ -158,7 +158,7 @@ def build_riskcheck(repo, canonical, vis10, vis12):
     return {
         "provenance": {
             "canonical_version": "2.2.0",
-            "readme": ("values the correction of the long paper cites after the 2026-10-17 risk check; copied from, "
+            "readme": ("values the correction of the paper cites after the 2026-10-17 risk check; copied from, "
                        "or computed (Spearman rho, ranks) on, the inputs below; every earlier section is "
                        "byte-identical to canonical v2.1.0"),
         },

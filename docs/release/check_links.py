@@ -3,7 +3,7 @@
 Usage::
 
     python docs/release/check_links.py README.md LICENSING.md CITATION.cff \
-        docs/DATASHEET.md examples/README.md docs/paper/latex/main_long.tex \
+        docs/DATASHEET.md examples/README.md \
         [--placeholder-ok] [--legacy-id-ok] [--timeout 20]
 
 Extracts every http(s) URL and bare DOI (10.xxxx/...) from the given files, issues a

@@ -47,7 +47,7 @@ No grant or institutional funding is declared. Compute for the evaluation matrix
 rented single-GPU cloud capacity (total consumed not separately metered). The author declares no competing interests
 relevant to the work.
 
-*Sources:* `docs/paper/latex/main_long.tex` (the paper).
+*Sources:* the Degradis paper.
 
 ---
 
@@ -267,7 +267,7 @@ requests are served through the takedown/opt-out route in §6.
 
 *Sources:* `src/docrobust/data/registry.py`; `audit/2026-07-01/AUDIT.md` and the per-repo
 card snapshots in `audit/2026-07-01/`; `docs/paper/canonical_numbers.json` (provenance
-block); `docs/paper/latex/main_long.tex` (the paper);
+block); the Degradis paper;
 `docs/calibration/CALIBRATION_REPORT.md`.
 
 ---
@@ -390,7 +390,7 @@ and is the standing demotion gate for any future subset.
 
 *Sources:* `LICENSING.md`; `src/docrobust/data/registry.py` (module docstring);
 `audit/2026-07-01/AUDIT.md` (incl. the 2026-07-02 addendum);
-`docs/paper/latex/main_long.tex` (the paper).
+the Degradis paper.
 
 ---
 
@@ -551,14 +551,14 @@ two French subsets, disclosed as a limitation) and Surya OCR 0.17.1 run in an is
 environment (its GPL-3.0 code and OpenRAIL-M weights are never vendored).
 
 *Sources:* `configs/taxonomy.yaml`; `docs/calibration/CALIBRATION_REPORT.md` §1–§8;
-`pyproject.toml`; `NOTICE`; `docs/paper/latex/main_long.tex` (the paper).
+`pyproject.toml`; `NOTICE`; the Degradis paper.
 
 ---
 
 ## 5. Uses
 
 **5.1 Has the dataset been used for any tasks already?**
-Yes: the Degradis paper (`docs/paper/latex/main_long.tex`) evaluates the 15 systems in
+Yes: the Degradis paper evaluates the 15 systems in
 2.2 on the full grid and tests the
 hypotheses H1 (multi- vs single-vector at matched backbone), H2 (the OCR-vs-visual gap
 on matched cells, and how it grows with held-out ΔCER) and H3 (targeted vs background
@@ -610,7 +610,7 @@ the v1.1 experiments in §7.
 - Using arxivqa-derived images as a "CC-BY-SA shard".
 - Reporting `dim_scan` inside the 12-type core aggregates.
 
-*Sources:* `docs/paper/latex/main_long.tex` (the paper);
+*Sources:* the Degradis paper;
 `docs/calibration/CALIBRATION_REPORT.md` §4, §6; `LICENSING.md`.
 
 ---
@@ -695,8 +695,8 @@ bump, changelog entry); (b) affected aggregate scores are re-reported from the c
 score matrices (which contain scores, not pixels); (c) superseded numbers are
 marked rather than silently mutated. Upstream opt-outs are honored on the same terms.
 
-*Sources:* `LICENSING.md`; `LICENSE`; `NOTICE`; `docs/paper/latex/main_long.tex` (the
-paper).
+*Sources:* `LICENSING.md`; `LICENSE`; `NOTICE`; the Degradis
+paper.
 
 ---
 
@@ -782,8 +782,8 @@ manifests, matrices and store do not depend on it. Anyone holding the deposit ca
 re-verify, re-score and extend the benchmark; a successor maintainer inherits a
 complete, checkable record rather than a running service.
 
-*Sources:* `LICENSING.md`; `configs/taxonomy.yaml`; `docs/paper/latex/main_long.tex` (the
-paper); Conclusion); `pyproject.toml`.
+*Sources:* `LICENSING.md`; `configs/taxonomy.yaml`; the Degradis
+paper; Conclusion); `pyproject.toml`.
 
 ---
 
@@ -799,4 +799,4 @@ paper); Conclusion); `pyproject.toml`.
 | v1.0 Tier-1 build (2026-07-02: 64,656 images, 23.1 GB, verify PASS; 61,296 redistributed since 2026-09-25) and manifest schema | `src/docrobust/data/build.py`; the manifests in the dataset repository |
 | Frozen store, system roster, merge facts | `docs/paper/canonical_numbers.json` (provenance); `results/merged_v2/merge_report.json` |
 | Environment pins, test/verify protocol, defect history | `docs/ENVIRONMENTS.md`; `docs/RESULTS_PROVENANCE.md`; `pyproject.toml` |
-| Language split, compute, limitations, roadmap, maintenance sentence | `docs/paper/latex/main_long.tex` |
+| Language split, compute, limitations, roadmap, maintenance sentence | the Degradis paper |

@@ -21,7 +21,7 @@ that the new commit holds exactly that build.
 
    So a hash recorded in this repository refers to the private file. The manifest gives the
    hash of the copy here.
-4. **Two transforms.** Comments are removed from the LaTeX sources.
+4. **One transform.**
    `docs/calibration/ocr_clean.jsonl` keeps only the rows of subsets that may be redistributed;
    OCR text of loader-only pages is not published.
 5. **Checks before publishing.** `docs/release/check_public_tree.py` scans the built
@@ -33,7 +33,7 @@ plan). Those commits are not part of this repository's history.
 
 The numbers file can be rebuilt from this repository plus the published data: the score
 matrices, the per-query caches and the queries and relevance labels of each subset. Run
-`python docs/paper/check_public_build.py`; `docs/paper/audits/long_v11/README.md` says where each
+`python docs/paper/check_public_build.py`; `docs/paper/REBUILDING_THE_NUMBERS.md` says where each
 input comes from. Two private inputs (a campaign configuration with prices, and one pod's raw
 result rows) are not published; the values they contribute are taken from the committed numbers
 file, and the check lists them.

@@ -952,12 +952,12 @@ def build():
     canonical["ps0_exploratory"] = build_ps0(REPO)
 
     # FACTCHECK_2026_10 (builder v4.1): small values recomputed from primary
-    # files for the 2026-10-17 fact check of the long paper (build_factcheck.py).
+    # files for the 2026-10-17 fact check of the paper (build_factcheck.py).
     from build_factcheck import build_factcheck
     canonical["factcheck_2026_10"] = build_factcheck(REPO, VIS10, VIS12)
 
     # RISKCHECK_2026_10 (builder v4.2, canonical v2.2.0, 2026-10-17): the values
-    # a correction of the long paper cites after the 2026-10-17 risk check, from
+    # a correction of the paper cites after the 2026-10-17 risk check, from
     # jpeg_path_check.json and the "v1_1" section above (build_riskcheck.py).
     # Every earlier section stays byte-identical (guard in main()).
     from build_riskcheck import build_riskcheck
