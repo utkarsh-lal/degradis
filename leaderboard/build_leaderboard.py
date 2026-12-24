@@ -11,8 +11,10 @@ Standard library only (Python 3.11 or newer), so it runs the same on a laptop an
 
 Every metric follows the paper's definitions (docs/paper/build_canonical.py):
   R                 nDCG@5 under a corruption divided by clean nDCG@5 on the same subset.
-  damaged nDCG@5    per subset, the mean nDCG@5 over the corrupted conditions; then the mean over subsets (equal
-                    weight). It ranks the visual systems, because it counts clean quality and robustness together.
+  heavy nDCG@5      per subset, the mean nDCG@5 over the seven heavy conditions (HEAVY below); then the mean over
+                    subsets (equal weight). On the hard set it sets the main ranking: it counts clean quality and
+                    robustness together, and the 41 milder conditions do not dilute it.
+  damaged nDCG@5    the same over all 48 corrupted conditions.
   mean R            per subset, the mean R over the corrupted conditions; then the mean over subsets (equal weight).
   retr-mCE          error (1 - nDCG@5) summed over severities, averaged over the anchor's panel subsets, divided by
                     the Tesseract -> BM25 anchor's; mean over the corruption types whose anchor sum is at least 0.25.
@@ -59,6 +61,9 @@ PANEL = GRID["anchor"]["panel"]
 FLOOR = GRID["anchor"]["denominator_floor"]
 CONDS = [f"{c}:{s}" for c in TYPES for s in SEVS]
 CONDS_S24 = [f"{c}:{s}" for c in TYPES for s in GRID["reduced_severities"]]
+# The strongest level of the seven types whose docTR error (dCER) there is above 0.1; chosen after the main analysis.
+HEAVY = [f"{c}:4" for c in ("defocus_blur", "motion_blur", "ink_bleed", "rotation", "perspective", "pixelate",
+                            "resolution_loss")]
 CLEAN_JPEG = GRID["hard_split"]["clean_baseline"]
 ALL_SUBSETS = {**V1, **HARD, TC: {k: GRID["lookalike"][k] for k in ("n_queries", "n_docs", "upstream_revision")}}
 
@@ -217,23 +222,24 @@ def load_submitted_rows(folder, meta, problems):
                 continue
             nd[(subset, cond)] = v
     need = CONDS if meta.get("grid") == "full" else CONDS_S24
-    for s in V1:
-        missing = [c for c in ["clean", *need] if (s, c) not in nd]
+    ran = {s for (s, _) in nd}
+    for s in HARD:  # required: the hard set sets the main ranking
+        missing = [c for c in ["clean", CLEAN_JPEG, *need] if (s, c) not in nd]
         if missing:
-            problems.add(where, f"{s}: {len(missing)} conditions missing (e.g. {', '.join(missing[:3])})")
-    for s in [*HARD, TC]:
-        present = [c for (sub, c) in nd if sub == s]
-        if present:
-            missing = [c for c in ["clean", CLEAN_JPEG, *need] if (s, c) not in nd]
-            if missing:
-                problems.add(where, f"{s}: incomplete ({len(missing)} conditions missing); submit all or none of it")
-    hard_present = [s for s in HARD if any(sub == s for (sub, _) in nd)]
-    if len(hard_present) == 1:
-        problems.add(where, "the hard set needs both subsets (D1 and D2)")
-    clean = mean(nd.get((s, "clean")) for s in V1)
-    if clean is not None and clean < GRID["clean_sanity_min_ndcg5"]:
-        problems.add(where, f"mean clean nDCG@5 on ViDoRe V1 is {clean:.3f}, below the {GRID['clean_sanity_min_ndcg5']} "
-                            "sanity floor: check the run")
+            problems.add(where, f"{s} (hard set, required): {len(missing)} conditions missing (e.g. {', '.join(missing[:3])})")
+    for s in V1:  # optional, all ten subsets or none
+        missing = [c for c in ["clean", *need] if (s, c) not in nd]
+        if missing and ran & set(V1):
+            problems.add(where, f"{s}: {len(missing)} conditions missing; submit all ten ViDoRe V1 subsets or none")
+    if TC in ran:  # optional
+        missing = [c for c in ["clean", CLEAN_JPEG, *need] if (TC, c) not in nd]
+        if missing:
+            problems.add(where, f"{TC}: incomplete ({len(missing)} conditions missing); submit all or none of it")
+    for name, subsets in (("the hard set", HARD), ("ViDoRe V1", V1)):
+        clean = mean(nd.get((s, "clean")) for s in subsets)
+        if clean is not None and clean < GRID["clean_sanity_min_ndcg5"]:
+            problems.add(where, f"mean clean nDCG@5 on {name} is {clean:.3f}, below the {GRID['clean_sanity_min_ndcg5']} "
+                                "sanity floor: check the run")
     return nd
 
 
@@ -258,6 +264,11 @@ def mean_r(nd, subsets, conds, base="clean"):
 def mean_ndcg(nd, subsets, conds):
     """nDCG@5 on the corrupted pages: per subset the mean over conds, then the mean over subsets."""
     return mean(mean(nd.get((s, c)) for c in conds) for s in subsets)
+
+
+def heavy_ndcg(nd, subsets):
+    """nDCG@5 under the seven heavy conditions; None unless every subset ran all seven."""
+    return mean_ndcg(nd, subsets, HEAVY) if all((s, c) in nd for s in subsets for c in HEAVY) else None
 
 
 def retr_mce(nd, anchor_nd):
@@ -288,23 +299,25 @@ def metrics(nd, meta, anchor_nd):
     v1_subsets = [s for s in V1 if (s, "clean") in nd]
     full = all((s, c) in nd for s in V1 for c in CONDS)
     complete_s24 = all((s, c) in nd for s in V1 for c in CONDS_S24)
-    vid = {
-        "subsets": len(v1_subsets),
-        "own_panel": len(v1_subsets) < len(V1),
-        "clean": mean(nd.get((s, "clean")) for s in v1_subsets),
-        "damaged": mean_ndcg(nd, v1_subsets, CONDS) if (full or len(v1_subsets) < len(V1)) else None,
-        "damaged_s24": mean_ndcg(nd, v1_subsets, CONDS_S24) if complete_s24 else None,
-        "mean_r": mean_r(nd, v1_subsets, CONDS) if (full or len(v1_subsets) < len(V1)) else None,
-        "mean_r_s24": mean_r(nd, v1_subsets, CONDS_S24) if complete_s24 else None,
-        "r_defocus_s4": mean(r_of(nd, s, "defocus_blur:4") for s in v1_subsets),
-        "per_type_s4": {c: mean(r_of(nd, s, f"{c}:4") for s in v1_subsets) for c in TYPES},
-    }
-    if full:
-        vid["retr_mce"], vid["rel_mce"] = retr_mce(nd, anchor_nd)
-    elif meta["model_id"] == ANCHOR:
-        vid["retr_mce"], vid["rel_mce"] = 1.0, 1.0
-    else:
-        vid["retr_mce"] = vid["rel_mce"] = None
+    vid = None
+    if v1_subsets:
+        vid = {
+            "subsets": len(v1_subsets),
+            "own_panel": len(v1_subsets) < len(V1),
+            "clean": mean(nd.get((s, "clean")) for s in v1_subsets),
+            "damaged": mean_ndcg(nd, v1_subsets, CONDS) if (full or len(v1_subsets) < len(V1)) else None,
+            "heavy": heavy_ndcg(nd, v1_subsets),
+            "mean_r": mean_r(nd, v1_subsets, CONDS) if (full or len(v1_subsets) < len(V1)) else None,
+            "mean_r_s24": mean_r(nd, v1_subsets, CONDS_S24) if complete_s24 else None,
+            "r_defocus_s4": mean(r_of(nd, s, "defocus_blur:4") for s in v1_subsets),
+            "per_type_s4": {c: mean(r_of(nd, s, f"{c}:4") for s in v1_subsets) for c in TYPES},
+        }
+        if full:
+            vid["retr_mce"], vid["rel_mce"] = retr_mce(nd, anchor_nd)
+        elif meta["model_id"] == ANCHOR:
+            vid["retr_mce"], vid["rel_mce"] = 1.0, 1.0
+        else:
+            vid["retr_mce"] = vid["rel_mce"] = None
     hard = None
     if all((s, "clean") in nd and (s, CLEAN_JPEG) in nd for s in HARD):
         n_cond = min(sum(1 for c in CONDS if (s, c) in nd) for s in HARD)
@@ -312,9 +325,10 @@ def metrics(nd, meta, anchor_nd):
             "clean_d1": nd[("vidore_v3_finance_en", "clean")],
             "clean_d2": nd[("realmmrag_finslides", "clean")],
             "damaged": mean_ndcg(nd, HARD, CONDS) if n_cond == len(CONDS) else None,
-            "damaged_s24": mean_ndcg(nd, HARD, CONDS_S24) if n_cond >= len(CONDS_S24) else None,
+            "heavy": heavy_ndcg(nd, HARD),
             "mean_r": mean(mean_r(nd, [s], CONDS, CLEAN_JPEG) for s in HARD) if n_cond >= len(CONDS_S24) else None,
             "r_defocus_s4": mean(r_of(nd, s, "defocus_blur:4", CLEAN_JPEG) for s in HARD),
+            "per_type_s4": {c: mean(r_of(nd, s, f"{c}:4", CLEAN_JPEG) for s in HARD) for c in TYPES},
             "conditions": n_cond,
         }
     look = None
@@ -371,13 +385,13 @@ def summary_md(entries, problems, n_paper):
         lines += [f"**{len(problems.items)} problem(s):**", ""] + [f"- {p}" for p in problems.items] + [""]
     else:
         lines += [f"All {len(entries)} entries are valid; the paper's numbers are reproduced ({n_paper} values).", ""]
-    lines += ["| Entry | Status | Hard set, damaged nDCG@5 | Damaged nDCG@5 | Clean nDCG@5 | Mean R | Mean R (s2, s4) | R, defocus s4 | retr-mCE |",
+    lines += ["| Entry | Status | Hard set, nDCG@5 under heavy damage | ViDoRe V1, nDCG@5 under heavy damage | V1 clean nDCG@5 | V1 mean R | V1 mean R (s2, s4) | V1 R, defocus s4 | V1 retr-mCE |",
               "|---|---|---|---|---|---|---|---|---|"]
     for e in sorted(entries, key=lambda e: (e["verification"] == "paper", e["name"].lower())):
-        v, h = e["vidore"], e["hard"] or {}
-        lines.append(f"| {e['name']} | {e['verification']} | {fmt(h.get('damaged'))} | {fmt(v['damaged'])} | {fmt(v['clean'])} | "
-                     f"{fmt(v['mean_r'])} | "
-                     f"{fmt(v['mean_r_s24'])} | {fmt(v['r_defocus_s4'])} | {fmt(v['retr_mce'])} |")
+        v, h = e["vidore"] or {}, e["hard"] or {}
+        lines.append(f"| {e['name']} | {e['verification']} | {fmt(h.get('heavy'))} | {fmt(v.get('heavy'))} | {fmt(v.get('clean'))} | "
+                     f"{fmt(v.get('mean_r'))} | "
+                     f"{fmt(v.get('mean_r_s24'))} | {fmt(v.get('r_defocus_s4'))} | {fmt(v.get('retr_mce'))} |")
     return "\n".join(lines) + "\n"
 
 

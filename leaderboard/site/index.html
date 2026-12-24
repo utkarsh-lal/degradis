@@ -20,56 +20,75 @@
 <div class="wrap pagehead">
   <p class="lede">How much of its retrieval quality does a document retriever keep when the pages it indexes are
     blurred, faded, rotated, compressed or badly copied? Twelve corruption types at four severities, each level
-    measured by an independent OCR engine, on the same pages for every system. The main ranking uses the hard set:
-    annual reports and earnings slides.</p>
+    measured by an independent OCR engine, on the same pages for every system. The main ranking uses the hard set,
+    annual reports and earnings slides, under heavy damage.</p>
   <dl class="facts" id="facts"></dl>
 </div>
 
 <main id="main" class="wrap">
   <div class="tabs" role="tablist" aria-label="Leaderboard views" id="tabs">
-    <button role="tab" id="tab-hard" aria-controls="panel-hard" aria-selected="true">Hard set (main ranking)</button>
+    <button role="tab" id="tab-results" aria-controls="panel-results" aria-selected="true">Leaderboard</button>
     <button role="tab" id="tab-vidore" aria-controls="panel-vidore" aria-selected="false" tabindex="-1">ViDoRe V1</button>
-    <button role="tab" id="tab-lookalike" aria-controls="panel-lookalike" aria-selected="false" tabindex="-1">Look-alike pages</button>
-    <button role="tab" id="tab-types" aria-controls="panel-types" aria-selected="false" tabindex="-1">By corruption type</button>
     <button role="tab" id="tab-submit" aria-controls="panel-submit" aria-selected="false" tabindex="-1">Submit a model</button>
     <button role="tab" id="tab-metrics" aria-controls="panel-metrics" aria-selected="false" tabindex="-1">About the metrics</button>
   </div>
 
-  <section role="tabpanel" id="panel-hard" aria-labelledby="tab-hard">
-    <p class="intro"><strong>Compare new retrievers here.</strong> The hard set holds annual reports (<strong>D1</strong>, from
-      ViDoRe V3) and earnings slides (<strong>D2</strong>, from REAL-MM-RAG). Current systems find most ViDoRe V1 pages easy; these
-      pages still separate them. Systems are ranked by <strong>damaged nDCG@5</strong>, the retrieval quality on corrupted pages,
-      averaged over all 48 corrupted conditions, with equal weight for D1 and D2.</p>
-    <div class="table-wrap" id="t-hard"></div>
-    <p class="note">Clean nDCG@5 is measured on the lossless page. <strong>R</strong> is the share of clean quality that survives a
-      corruption; it divides by the clean page stored as JPEG, like the corrupted pages. The (s2, s4) column uses severities 2 and 4
-      only, so it also covers the two systems run on that reduced grid, which have no rank. The OCR pipelines ran seven conditions here
-      (clean, defocus blur at every level, motion blur and ink bleed at the strongest), so only their clean results and the strongest
-      defocus blur are shown.</p>
+  <section role="tabpanel" id="panel-results" class="results" aria-labelledby="tab-results">
+    <nav class="jump" aria-label="On this page">On this page: <a href="#hard">Hard set (main ranking)</a>
+      <a href="#lookalike">Look-alike pages</a> <a href="#types">By corruption type</a></nav>
+    <section id="hard" aria-labelledby="h-hard">
+      <h2 id="h-hard">Hard set (main ranking)</h2>
+      <p class="intro"><strong>Compare new retrievers here.</strong> The hard set holds annual reports (<strong>D1</strong>, from
+        ViDoRe V3) and earnings slides (<strong>D2</strong>, from REAL-MM-RAG). Current systems find most ViDoRe V1 pages easy; these
+        pages still separate them.</p>
+      <dl class="key" aria-label="What the columns mean">
+        <div><dt>nDCG@5</dt><dd>How high a system ranks the right pages in its top five results. 1 is best.</dd></div>
+        <div><dt>nDCG@5 under heavy damage</dt><dd>The same score at the strongest level (s4) of the seven types that make text hardest to
+          read. <strong>It sets the ranking.</strong></dd></div>
+        <div><dt>R</dt><dd>The share of its clean nDCG@5 that a system keeps on damaged pages. 1 means no loss. Mean R averages the 48 conditions (24 on the reduced grid).</dd></div>
+        <div><dt>s1 to s4</dt><dd>The four strengths of each corruption type, from mildest (s1) to strongest (s4).</dd></div>
+      </dl>
+      <div class="table-wrap" id="t-hard"></div>
+      <p class="note">Clean nDCG@5 is measured on the lossless page. R divides by the clean page stored as JPEG, like the corrupted
+        pages. <strong>Heavy damage</strong> is level s4 of defocus blur, motion
+        blur, ink bleed, rotation, perspective, pixelate and resolution loss: the seven types whose s4 raises the character error of docTR,
+        an OCR engine that no system here uses, by more than 0.1. We chose them after the main analysis. D1 and D2 have equal weight. All
+        12 visual systems ran these seven conditions; the two on the reduced grid ran only s2 and s4, so their average over all 48 is
+        missing. The OCR pipelines ran three of the seven, so they have no rank.</p>
+    </section>
+
+    <section id="lookalike" aria-labelledby="h-lookalike">
+      <h2 id="h-lookalike">Look-alike pages</h2>
+      <p class="intro">200 generated families of eight pages that share a template and differ only in their printed
+        values. <strong>Within-family accuracy</strong> is how often the answering page outranks its seven siblings;
+        chance is 0.125. Single-vector retrievers stay near chance even on clean pages.</p>
+      <div class="table-wrap" id="t-lookalike"></div>
+    </section>
+
+    <section id="types" aria-labelledby="h-types">
+      <h2 id="h-types">By corruption type (hard set)</h2>
+      <p class="intro">R, the share of clean nDCG@5 kept, at the strongest level (s4) of each corruption type, with equal weight for D1
+        and D2. Darker red means a larger loss. Types are ordered by the damage they do, most damaging first. The OCR pipelines ran three
+        types here; the same table for ViDoRe V1 is on the ViDoRe V1 tab.</p>
+      <div class="table-wrap types" id="t-types"></div>
+    </section>
   </section>
 
-  <section role="tabpanel" id="panel-vidore" aria-labelledby="tab-vidore" hidden>
-    <p class="intro">For comparison with published ViDoRe V1 results. Systems are ranked by <strong>damaged nDCG@5</strong>, the retrieval quality on corrupted pages, averaged
-      over all 48 corrupted conditions and the ten ViDoRe V1 subsets. <strong>R</strong> is the share of a system's clean retrieval quality (nDCG@5) that survives a
+  <section role="tabpanel" id="panel-vidore" class="results" aria-labelledby="tab-vidore" hidden>
+    <p class="intro">For comparison with published ViDoRe V1 results. Systems are ranked as on the hard set, by <strong>nDCG@5 under heavy
+      damage</strong>, here averaged over the ten ViDoRe V1 subsets. <strong>R</strong> is the share of a system's clean retrieval quality (nDCG@5) that survives a
       corruption; 1 means no loss, and <strong>mean R</strong> averages it the same way. <strong>retr-mCE</strong> compares absolute error with a weak, fixed reference, Tesseract&nbsp;→&nbsp;BM25
       (lower is better). Mean R alone can mislead: a weak system can lose little.</p>
     <div class="table-wrap" id="t-vidore"></div>
-    <p class="note">Systems within about 0.005 in mean R are not separated by the data. The (s2, s4) columns use severities
-      2 and 4 only, so they also cover the two systems run on that reduced grid, which have no rank. The OCR pipelines ran on their own
+    <p class="note">Systems within about 0.005 in mean R are not separated by the data. The (s2, s4) column uses severities
+      2 and 4 only, so it also covers the two systems run on that reduced grid. The OCR pipelines ran on their own
       subsets of ViDoRe V1 and are not ranked with the visual systems.</p>
-  </section>
-
-  <section role="tabpanel" id="panel-lookalike" aria-labelledby="tab-lookalike" hidden>
-    <p class="intro">200 generated families of eight pages that share a template and differ only in their printed
-      values. <strong>Within-family accuracy</strong> is how often the answering page outranks its seven siblings;
-      chance is 0.125. Single-vector retrievers stay near chance even on clean pages.</p>
-    <div class="table-wrap" id="t-lookalike"></div>
-  </section>
-
-  <section role="tabpanel" id="panel-types" aria-labelledby="tab-types" hidden>
-    <p class="intro">R at the strongest level (s4) of each corruption type, averaged over the ViDoRe V1 subsets.
-      Darker red means a larger loss. Types are ordered by the damage they do, most damaging first.</p>
-    <div class="table-wrap" id="t-types"></div>
+    <section aria-labelledby="h-types-v1">
+      <h2 id="h-types-v1">By corruption type (ViDoRe V1)</h2>
+      <p class="intro">R at the strongest level (s4) of each corruption type, averaged over the ViDoRe V1 subsets.
+        Darker red means a larger loss. Types are ordered by the damage they do, most damaging first.</p>
+      <div class="table-wrap types" id="t-types-v1"></div>
+    </section>
   </section>
 
   <section role="tabpanel" id="panel-submit" aria-labelledby="tab-submit" hidden>

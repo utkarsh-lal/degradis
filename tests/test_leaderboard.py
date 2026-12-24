@@ -16,12 +16,12 @@ REV = "1" * 40
 DSE = "MrLight/dse-qwen2-2b-mrl-v1"
 
 
-def synthetic_rows(model_id="test/synthetic", source=DSE):
+def synthetic_rows(model_id="test/synthetic", source=DSE, subsets=bl.HARD):
     """Harness-style rows that copy a paper system's nDCG@5 values, with the stamps a real run carries."""
     stores = bl.paper_rows()
     rows = []
-    for subset, facts in bl.V1.items():
-        for cond in ["clean", *bl.CONDS]:
+    for subset, facts in subsets.items():
+        for cond in ["clean", *([] if subset in bl.V1 else [bl.CLEAN_JPEG]), *bl.CONDS]:
             rows.append({
                 "model_id": model_id, "subset": subset, "condition": cond,
                 "n_queries": facts["n_queries"], "n_docs": facts["n_docs"], "n_queries_dropped": None,
@@ -62,21 +62,38 @@ def test_paper_entries_reproduce_the_paper(monkeypatch, tmp_path):
     assert code == 0, summary
     assert len(data["entries"]) == 15
     assert "the paper's numbers are reproduced" in summary
+    ranked = sorted((e for e in data["entries"] if e["kind"] == "visual"), key=lambda e: -e["hard"]["heavy"])
+    assert len(ranked) == 12 and all(e["vidore"]["heavy"] is not None for e in ranked)  # every visual system has a rank
+    assert round(ranked[0]["hard"]["heavy"], 2) == 0.58  # the paper's best score under heavy damage on the hard set
 
 
 def test_valid_submission_is_scored_like_its_source(monkeypatch, tmp_path):
+    rows = synthetic_rows(subsets={**bl.HARD, **bl.V1})
+    code, data, summary = run(monkeypatch, make_tree(tmp_path, rows=rows), tmp_path)
+    assert code == 0, summary
+    by = {e["model_id"]: e for e in data["entries"]}
+    mine, dse = by["test/synthetic"], by[DSE]
+    for key in ("clean", "damaged", "heavy", "mean_r", "mean_r_s24", "r_defocus_s4", "retr_mce", "rel_mce"):
+        assert mine["vidore"][key] == pytest.approx(dse["vidore"][key], abs=1e-9), key
+    for key in ("clean_d1", "clean_d2", "damaged", "heavy", "mean_r", "r_defocus_s4"):
+        assert mine["hard"][key] == pytest.approx(dse["hard"][key], abs=1e-9), key
+    assert mine["verification"] == "self-reported"
+
+
+def test_the_hard_set_alone_is_enough(monkeypatch, tmp_path):
     code, data, summary = run(monkeypatch, make_tree(tmp_path), tmp_path)
     assert code == 0, summary
     by = {e["model_id"]: e for e in data["entries"]}
-    mine, dse = by["test/synthetic"]["vidore"], by[DSE]["vidore"]
-    for key in ("clean", "damaged", "damaged_s24", "mean_r", "mean_r_s24", "r_defocus_s4", "retr_mce", "rel_mce"):
-        assert mine[key] == pytest.approx(dse[key], abs=1e-9), key
-    assert by["test/synthetic"]["verification"] == "self-reported"
+    assert by["test/synthetic"]["vidore"] is None
+    assert by["test/synthetic"]["hard"]["heavy"] == pytest.approx(by[DSE]["hard"]["heavy"], abs=1e-9)
 
 
 @pytest.mark.parametrize("break_it, message", [
     (lambda rows: rows[:-1], "conditions missing"),
-    (lambda rows: [dict(r, n_queries=8) if r["subset"] == "tatdqa" else r for r in rows], "n_queries"),
+    (lambda rows: synthetic_rows(subsets=bl.V1), "hard set, required"),
+    (lambda rows: [r for r in rows if r["condition"] != bl.CLEAN_JPEG], "hard set, required"),
+    (lambda rows: rows + synthetic_rows(subsets={"tatdqa": bl.V1["tatdqa"]}), "all ten ViDoRe V1 subsets or none"),
+    (lambda rows: [dict(r, n_queries=8) if r["subset"] == "realmmrag_finslides" else r for r in rows], "n_queries"),
     (lambda rows: [dict(r, versions=dict(r["versions"], upstream_revision="f" * 40)) for r in rows],
      "upstream_revision"),
     (lambda rows: [dict(r, metrics={"ndcg@5": 1.5}) if r["condition"] == "clean" else r for r in rows],

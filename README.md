@@ -26,8 +26,8 @@ matrices.
 > repository: <https://github.com/utkarsh-lal/degradis>. Archival deposit (score files, manifests, code snapshot):
 > [`10.5281/zenodo.24406003`](https://doi.org/10.5281/zenodo.24406003) on Zenodo.
 > **Leaderboard:** <https://utkarsh-lal.github.io/degradis/>. **Compare new retrievers on the hard set** (annual reports and
-> earnings slides): it sets the main ranking, by mean nDCG@5 on its damaged pages. To add a model, see
-> [CONTRIBUTING.md](CONTRIBUTING.md).
+> earnings slides): it sets the main ranking, by mean nDCG@5 under the seven heavy conditions (level 4 of the types that
+> make text hardest to read). To add a model, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Public contact: **utkarsh.lal.official1@gmail.com** (questions, additions, takedown and
 opt-out requests — see [Takedown and opt-out](#takedown-and-opt-out)).

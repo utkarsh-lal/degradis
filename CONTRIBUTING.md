@@ -18,18 +18,52 @@ hardware; what you submit is your model's result rows (a few hundred lines of JS
 - The harness, installed from the lockfile (README, Quickstart step 1).
 - Your retriever wrapped in the harness's `Retriever` interface, with a `MODEL_SPECS` entry (README, "Adding a
   retriever"; the template is `examples/quickstart_retriever.py`).
-- A GPU, for most models: one full pass encodes about 330,000 page images.
-- Disk space for the corrupted pages. The two subsets that can be downloaded take 22.7 GiB; all ten take several
-  times that. The shard builder will not start with less than 40 GB free (`--min-free-gb` lowers this for small
+- A GPU, for most models: the hard set, which is required, means encoding about 261,000 page images on the full
+  grid. ViDoRe V1, which is optional, adds about 330,000.
+- Disk space for the corrupted pages. The shard builder will not start with less than 40 GB free (`--min-free-gb` lowers this for small
   builds; one condition of one subset is at most about 2 GB).
 
 ### Steps
 
-1. **Build the corrupted pages.** Most ViDoRe V1 page images may not be redistributed, so you rebuild them from
-   the original pages. The seeds are fixed, so you get the same pixels as the paper. Export the clean pages
-   once, then build every subset into one folder:
+1. **Build the pages of the hard set.** It holds annual reports (D1, `vidore_v3_finance_en`) and earnings slides (D2,
+   `realmmrag_finslides`). Their images may not be redistributed, so you rebuild them from the original pages. The
+   seeds are fixed, so you get the same pixels as the paper. Export the clean pages once, then build both subsets:
 
    ```bash
+   HARD="vidore_v3_finance_en realmmrag_finslides"
+   python scripts/export_corpus.py --subsets $HARD --out-root data_cache/corpora
+   for s in $HARD; do
+     python scripts/build_shards.py --pages-dir data_cache/corpora/$s --subset $s \
+         --out-dir data_cache/shards_local --jpeg-quality 85
+     python scripts/build_shards.py --pages-dir data_cache/corpora/$s --subset $s \
+         --out-dir data_cache/shards_clean_jpeg --jpeg-quality 85 --corruptions clean_jpeg --severities 1
+   done
+   ```
+
+   Pass `--jpeg-quality 85`: the builder's default is 90, and the benchmark's pages are stored at 85. The second build
+   makes `clean_jpeg:1`, the clean page stored as JPEG, which R divides by on this set. It needs its own folder: a
+   second build into the same folder replaces the first one's manifest.
+
+2. **Run the hard set.** It is required, because it sets the main ranking: the clean pages, `clean_jpeg:1` and 12
+   corruption types at 4 levels, on both subsets.
+
+   ```bash
+   python scripts/run_matrix.py --plan --models <your-row-key> --subsets $HARD     # what will run, no model loaded
+   python scripts/run_matrix.py --models <your-row-key> --subsets $HARD --shards-dir data_cache/shards_local
+   python scripts/run_matrix.py --models <your-row-key> --subsets $HARD --shards-dir data_cache/shards_clean_jpeg \
+       --conditions clean_jpeg:1
+   ```
+
+   For a wrapper module that is not in the registry, add `--wrapper-modules <your_module>`. Do not use
+   `--max-pages`: it shortens the run, and the check rejects such rows. If the full grid is too expensive,
+   set `"grid": "reduced"` in your `MODEL_SPECS` entry; the harness then runs levels 2 and 4 only, and your
+   entry is labelled "reduced grid". It still gets its place in the main ranking, which uses level 4 of seven types.
+
+3. **Run ViDoRe V1 or the look-alike pages, if you like.** Both are optional and have their own tables. Each is all or
+   nothing: all ten ViDoRe V1 subsets with every condition of your grid, or every condition of the look-alike pages.
+
+   ```bash
+   # ViDoRe V1
    SUBSETS="arxivqa docvqa infovqa shiftproject syntheticdocqa_artificial_intelligence syntheticdocqa_energy \
             syntheticdocqa_government_reports syntheticdocqa_healthcare_industry tabfquad tatdqa"
    python scripts/export_corpus.py --subsets $SUBSETS --out-root data_cache/corpora
@@ -37,48 +71,23 @@ hardware; what you submit is your model's result rows (a few hundred lines of JS
      python scripts/build_shards.py --pages-dir data_cache/corpora/$s --subset $s \
          --out-dir data_cache/shards_local --jpeg-quality 85
    done
-   ```
+   python scripts/run_matrix.py --models <your-row-key> --subsets $SUBSETS --shards-dir data_cache/shards_local
 
-   Pass `--jpeg-quality 85`: the builder's default is 90, and the benchmark's pages are stored at 85.
-   `python scripts/verify.py` checks a sample of pages against a manifest (README, Quickstart step 2).
-
-2. **Run the grid.** By default the harness runs all ten subsets on the full grid: the clean pages plus 12
-   corruption types at 4 levels.
-
-   ```bash
-   python scripts/run_matrix.py --plan --models <your-row-key>          # what will run, no model loaded
-   python scripts/run_matrix.py --models <your-row-key> --shards-dir data_cache/shards_local
-   ```
-
-   For a wrapper module that is not in the registry, add `--wrapper-modules <your_module>`. Do not use
-   `--max-pages`: it shortens the run, and the check rejects such rows. If the full grid is too expensive,
-   set `"grid": "reduced"` in your `MODEL_SPECS` entry; the harness then runs levels 2 and 4 only, and your
-   entry is labelled "reduced grid".
-
-3. **Run the hard set, and the look-alike pages if you like.** The hard set is the annual reports (D1) and the
-   earnings slides (D2). It gives your model its place in the main ranking; without it, your model appears only on
-   the ViDoRe V1 board. The look-alike pages are optional. On both, R divides by the clean page stored as JPEG, so they need one
-   more condition, `clean_jpeg:1`. Build it into a separate folder: a second build into the same folder
-   replaces the first one's manifest.
-
-   ```bash
-   python scripts/export_corpus.py --subsets vidore_v3_finance_en realmmrag_finslides --out-root data_cache/corpora
-   # the clean look-alike pages, with their queries, ship on the Hugging Face dataset (362 MB)
+   # look-alike pages: the clean pages, with their queries, ship on the Hugging Face dataset (362 MB)
+   LOOKALIKE=template_collapse_v1_1
    hf download utkarsh-lal/degradis --repo-type dataset --include "lookalike/*" --local-dir data_cache/hf
    tar -xf data_cache/hf/lookalike/template_collapse_v1_1.b9d2966ed18f.tar -C data_cache/corpora
-   for s in vidore_v3_finance_en realmmrag_finslides template_collapse_v1_1; do
-     python scripts/build_shards.py --pages-dir data_cache/corpora/$s --subset $s \
-         --out-dir data_cache/shards_local --jpeg-quality 85
-     python scripts/build_shards.py --pages-dir data_cache/corpora/$s --subset $s \
-         --out-dir data_cache/shards_clean_jpeg --jpeg-quality 85 --corruptions clean_jpeg --severities 1
-   done
-   python scripts/run_matrix.py --models <your-row-key> --grid v1.1 --shards-dir data_cache/shards_local
-   python scripts/run_matrix.py --models <your-row-key> --grid v1.1 --shards-dir data_cache/shards_clean_jpeg \
+   python scripts/build_shards.py --pages-dir data_cache/corpora/$LOOKALIKE --subset $LOOKALIKE \
+       --out-dir data_cache/shards_local --jpeg-quality 85
+   python scripts/build_shards.py --pages-dir data_cache/corpora/$LOOKALIKE --subset $LOOKALIKE \
+       --out-dir data_cache/shards_clean_jpeg --jpeg-quality 85 --corruptions clean_jpeg --severities 1
+   python scripts/run_matrix.py --models <your-row-key> --subsets $LOOKALIKE --shards-dir data_cache/shards_local
+   python scripts/run_matrix.py --models <your-row-key> --subsets $LOOKALIKE --shards-dir data_cache/shards_clean_jpeg \
        --conditions clean_jpeg:1
    ```
 
-   Each of these subsets is all or nothing (every condition, or none), and D1 and D2 go together. For the
-   look-alike board, compute within-family accuracy from the saved score matrices; the tool prints the block to
+   `python scripts/verify.py` checks a sample of the ViDoRe V1 pages against a manifest (README, Quickstart step 2).
+   For the look-alike board, compute within-family accuracy from the saved score matrices; the tool prints the block to
    paste into `submission.toml`:
 
    ```bash
@@ -109,8 +118,8 @@ hardware; what you submit is your model's result rows (a few hundred lines of JS
 
 ### What the check verifies
 
-- Every ViDoRe V1 subset and condition of your grid is present, with exactly one row each (and, if you
-  submitted them, every condition of the hard set and the look-alike pages).
+- Every condition of your grid is present on both subsets of the hard set, with exactly one row each (and, if you
+  submitted them, on all ten ViDoRe V1 subsets and on the look-alike pages).
 - Query and page counts match the benchmark, so a shortened run cannot enter.
 - The dataset revisions, the corruption code version and the taxonomy version are the pinned ones.
 - Scores are valid numbers between 0 and 1, the model is not already listed, and the clean score is above a
