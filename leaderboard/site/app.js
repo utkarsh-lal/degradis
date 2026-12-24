@@ -160,6 +160,9 @@ function vidoreView(data) {
     { key: "rank", label: "#" },
     { key: "system", label: "System", left: true },
     { key: "vectors", label: "Type", left: true, render: e => document.createTextNode(VECTORS[e.vectors] || e.vectors) },
+    { key: "damaged", label: "Damaged nDCG@5", get: e => e.vidore.damaged,
+      title: "Retrieval quality on damaged pages, averaged over all 48 corrupted conditions" },
+    { key: "damaged_s24", label: "Damaged (s2, s4)", get: e => e.vidore.damaged_s24, title: "The same over severities 2 and 4 only" },
     { key: "clean", label: "Clean nDCG@5", get: e => e.vidore.clean, title: "Retrieval quality on undamaged pages" },
     { key: "mean_r", label: "Mean R", get: e => (e.kind === "visual" ? e.vidore.mean_r : null),
       title: "Share of clean quality kept, averaged over all 48 corrupted conditions" },
@@ -173,26 +176,29 @@ function vidoreView(data) {
   ];
   const ocrCols = cols.map(c => (c.key === "mean_r" ? { ...c, get: e => e.vidore.mean_r } : c));
   sortableTable(document.getElementById("t-vidore"), data.entries, ocrCols, {
-    defaultKey: "mean_r", groupOf: e => (e.kind === "ocr" ? "ocr" : "visual"),
+    defaultKey: "damaged", groupOf: e => (e.kind === "ocr" ? "ocr" : "visual"),
     groupLabel: g => (g === "ocr" ? "OCR pipelines: on their own subsets of ViDoRe V1, not ranked with the visual systems" : "Visual retrievers"),
     ranked: e => e.kind === "visual",
   });
 }
 
-function financialView(data) {
+function hardView(data) {
   const entries = data.entries.filter(e => e.hard);
   const cols = [
     { key: "rank", label: "#" },
     { key: "system", label: "System", left: true },
     { key: "vectors", label: "Type", left: true, render: e => document.createTextNode(VECTORS[e.vectors] || e.vectors) },
+    { key: "damaged", label: "Damaged nDCG@5", get: e => e.hard.damaged,
+      title: "Retrieval quality on damaged pages, averaged over all 48 corrupted conditions" },
+    { key: "damaged_s24", label: "Damaged (s2, s4)", get: e => e.hard.damaged_s24, title: "The same over severities 2 and 4 only" },
     { key: "d1", label: "Clean nDCG@5, D1", get: e => e.hard.clean_d1 },
     { key: "d2", label: "Clean nDCG@5, D2", get: e => e.hard.clean_d2 },
     { key: "mean_r", label: "Mean R", get: e => e.hard.mean_r, title: "Share of clean quality kept, over the corrupted conditions" },
     { key: "r_def", label: "R, strongest defocus", get: e => e.hard.r_defocus_s4 },
     { key: "status", label: "Status", left: true, render: statusTag },
   ];
-  sortableTable(document.getElementById("t-financial"), entries, cols, {
-    defaultKey: "mean_r", groupOf: e => (e.kind === "ocr" ? "ocr" : "visual"),
+  sortableTable(document.getElementById("t-hard"), entries, cols, {
+    defaultKey: "damaged", groupOf: e => (e.kind === "ocr" ? "ocr" : "visual"),
     groupLabel: g => (g === "ocr" ? "OCR pipelines: seven conditions only" : "Visual retrievers"),
     ranked: e => e.kind === "visual",
   });
@@ -272,7 +278,9 @@ function submitView(data) {
         " at JPEG quality 85. Most page images may not be redistributed, so they are rebuilt from the originals; " +
         "the seeds are fixed, so the pixels match the paper's."),
       el("li", {}, "Run all ten ViDoRe V1 subsets on the full grid (clean and 12 types × 4 levels) with ",
-        el("code", { text: "scripts/run_matrix.py" }), ". The financial and look-alike pages are optional."),
+        el("code", { text: "scripts/run_matrix.py" }), "."),
+      el("li", {}, "Run the hard set (annual reports and earnings slides) the same way with ", el("code", { text: "--grid v1.1" }),
+        ". It gives your model its place in the main ranking. The look-alike pages are optional."),
       el("li", {}, "Create your submission folder from the run:", el("pre", { text:
         "python leaderboard/build_leaderboard.py new my-retriever \\\n    --model-id org/my-retriever --results results/results.jsonl" })),
       el("li", { text: "Fill in submission.toml: name, checkpoint and revision, license, and the two disclosures " +
@@ -303,7 +311,11 @@ function metricsView() {
   host.replaceChildren(
     el("h2", { text: "What the numbers mean" }),
     el("dl", {},
+      item("Hard set", "Annual reports (D1) and earnings slides (D2): 5,222 pages and 1,361 queries. Its damaged pages set the main " +
+        "ranking, because current systems find most ViDoRe V1 pages easy."),
       item("nDCG@5", "How highly a system ranks the correct pages within its top five results, from 0 to 1."),
+      item("Damaged nDCG@5", "nDCG@5 on the corrupted pages, averaged over the 48 corrupted conditions of each subset, then over " +
+        "subsets with equal weight. The visual systems are ranked by it, because it rewards both a good system and a robust one."),
       item("Severity (s1–s4)", "Four strengths of each corruption type. The levels are fixed parameter settings, " +
         "checked with an independent OCR engine (docTR) that no evaluated system uses: its reading never improves as the level rises."),
       item("R (relative robustness)", "nDCG@5 on the corrupted pages divided by nDCG@5 on the clean pages. 1 means no loss."),
@@ -313,7 +325,7 @@ function metricsView() {
         "It is computed on the five subsets the reference ran on. Lower is better; it reflects clean quality as well as robustness."),
       item("Relative mCE", "The same, counting only the error that the corruption adds to the clean error."),
       item("Within-family accuracy", "On the look-alike pages: how often the answering page outranks its seven look-alike siblings. Chance is 0.125."),
-      item("Reduced grid", "Severities 2 and 4 only. Two systems were run this way; compare them with Mean R (s2, s4)."),
+      item("Reduced grid", "Severities 2 and 4 only. Two systems were run this way; compare them with Damaged (s2, s4) and Mean R (s2, s4)."),
     ),
     el("p", { text: "Every value is computed from the released result files by leaderboard/build_leaderboard.py, " +
       "which also checks that the paper's systems reproduce the paper's tables." }),
@@ -332,6 +344,7 @@ function masthead(data) {
   add(L.submit, "Submit a model", "primary");
   const facts = document.getElementById("facts");
   const fact = (k, v) => facts.append(el("div", {}, el("dt", { text: k }), el("dd", { text: v })));
+  fact("Main ranking", "Hard set");
   fact("Systems on the board", String(data.entries.length));
   fact("Corruption types × levels", `${data.benchmark.types} × ${data.benchmark.severities}`);
   fact("Pages", data.benchmark.pages.toLocaleString("en-US"));
@@ -363,7 +376,8 @@ function tabs() {
     });
   });
   const fromHash = () => {
-    const wanted = document.getElementById("tab-" + location.hash.slice(1));
+    const name = location.hash.slice(1);
+    const wanted = document.getElementById("tab-" + (name === "financial" ? "hard" : name));  // the tab's earlier name
     if (wanted && wanted.getAttribute("role") === "tab") show(wanted, false);
   };
   window.addEventListener("hashchange", fromHash);
@@ -392,13 +406,13 @@ async function main() {
     if (!res.ok) throw new Error(res.status);
     data = await res.json();
   } catch (err) {
-    document.getElementById("t-vidore").replaceChildren(
+    document.getElementById("t-hard").replaceChildren(
       el("p", { class: "note", text: "The leaderboard data could not be loaded. Please reload the page." }));
     return;
   }
   masthead(data);
+  hardView(data);
   vidoreView(data);
-  financialView(data);
   lookalikeView(data);
   typesView(data);
   submitView(data);

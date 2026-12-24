@@ -69,7 +69,7 @@ def test_valid_submission_is_scored_like_its_source(monkeypatch, tmp_path):
     assert code == 0, summary
     by = {e["model_id"]: e for e in data["entries"]}
     mine, dse = by["test/synthetic"]["vidore"], by[DSE]["vidore"]
-    for key in ("clean", "mean_r", "mean_r_s24", "r_defocus_s4", "retr_mce", "rel_mce"):
+    for key in ("clean", "damaged", "damaged_s24", "mean_r", "mean_r_s24", "r_defocus_s4", "retr_mce", "rel_mce"):
         assert mine[key] == pytest.approx(dse[key], abs=1e-9), key
     assert by["test/synthetic"]["verification"] == "self-reported"
 

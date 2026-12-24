@@ -55,8 +55,9 @@ hardware; what you submit is your model's result rows (a few hundred lines of JS
    set `"grid": "reduced"` in your `MODEL_SPECS` entry; the harness then runs levels 2 and 4 only, and your
    entry is labelled "reduced grid".
 
-3. **Optional: the financial and the look-alike pages.** These are the annual reports (D1), the earnings
-   slides (D2) and the look-alike pages. On them, R divides by the clean page stored as JPEG, so they need one
+3. **Run the hard set, and the look-alike pages if you like.** The hard set is the annual reports (D1) and the
+   earnings slides (D2). It gives your model its place in the main ranking; without it, your model appears only on
+   the ViDoRe V1 board. The look-alike pages are optional. On both, R divides by the clean page stored as JPEG, so they need one
    more condition, `clean_jpeg:1`. Build it into a separate folder: a second build into the same folder
    replaces the first one's manifest.
 
@@ -109,7 +110,7 @@ hardware; what you submit is your model's result rows (a few hundred lines of JS
 ### What the check verifies
 
 - Every ViDoRe V1 subset and condition of your grid is present, with exactly one row each (and, if you
-  submitted them, every condition of the financial and look-alike pages).
+  submitted them, every condition of the hard set and the look-alike pages).
 - Query and page counts match the benchmark, so a shortened run cannot enter.
 - The dataset revisions, the corruption code version and the taxonomy version are the pinned ones.
 - Scores are valid numbers between 0 and 1, the model is not already listed, and the clean score is above a

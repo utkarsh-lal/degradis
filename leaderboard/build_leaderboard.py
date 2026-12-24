@@ -11,6 +11,8 @@ Standard library only (Python 3.11 or newer), so it runs the same on a laptop an
 
 Every metric follows the paper's definitions (docs/paper/build_canonical.py):
   R                 nDCG@5 under a corruption divided by clean nDCG@5 on the same subset.
+  damaged nDCG@5    per subset, the mean nDCG@5 over the corrupted conditions; then the mean over subsets (equal
+                    weight). It ranks the visual systems, because it counts clean quality and robustness together.
   mean R            per subset, the mean R over the corrupted conditions; then the mean over subsets (equal weight).
   retr-mCE          error (1 - nDCG@5) summed over severities, averaged over the anchor's panel subsets, divided by
                     the Tesseract -> BM25 anchor's; mean over the corruption types whose anchor sum is at least 0.25.
@@ -227,7 +229,7 @@ def load_submitted_rows(folder, meta, problems):
                 problems.add(where, f"{s}: incomplete ({len(missing)} conditions missing); submit all or none of it")
     hard_present = [s for s in HARD if any(sub == s for (sub, _) in nd)]
     if len(hard_present) == 1:
-        problems.add(where, "the financial pages need both subsets (D1 and D2)")
+        problems.add(where, "the hard set needs both subsets (D1 and D2)")
     clean = mean(nd.get((s, "clean")) for s in V1)
     if clean is not None and clean < GRID["clean_sanity_min_ndcg5"]:
         problems.add(where, f"mean clean nDCG@5 on ViDoRe V1 is {clean:.3f}, below the {GRID['clean_sanity_min_ndcg5']} "
@@ -251,6 +253,11 @@ def mean_r(nd, subsets, conds, base="clean"):
         if vals:
             per.append(sum(vals) / len(vals))
     return mean(per)
+
+
+def mean_ndcg(nd, subsets, conds):
+    """nDCG@5 on the corrupted pages: per subset the mean over conds, then the mean over subsets."""
+    return mean(mean(nd.get((s, c)) for c in conds) for s in subsets)
 
 
 def retr_mce(nd, anchor_nd):
@@ -285,6 +292,8 @@ def metrics(nd, meta, anchor_nd):
         "subsets": len(v1_subsets),
         "own_panel": len(v1_subsets) < len(V1),
         "clean": mean(nd.get((s, "clean")) for s in v1_subsets),
+        "damaged": mean_ndcg(nd, v1_subsets, CONDS) if (full or len(v1_subsets) < len(V1)) else None,
+        "damaged_s24": mean_ndcg(nd, v1_subsets, CONDS_S24) if complete_s24 else None,
         "mean_r": mean_r(nd, v1_subsets, CONDS) if (full or len(v1_subsets) < len(V1)) else None,
         "mean_r_s24": mean_r(nd, v1_subsets, CONDS_S24) if complete_s24 else None,
         "r_defocus_s4": mean(r_of(nd, s, "defocus_blur:4") for s in v1_subsets),
@@ -302,6 +311,8 @@ def metrics(nd, meta, anchor_nd):
         hard = {
             "clean_d1": nd[("vidore_v3_finance_en", "clean")],
             "clean_d2": nd[("realmmrag_finslides", "clean")],
+            "damaged": mean_ndcg(nd, HARD, CONDS) if n_cond == len(CONDS) else None,
+            "damaged_s24": mean_ndcg(nd, HARD, CONDS_S24) if n_cond >= len(CONDS_S24) else None,
             "mean_r": mean(mean_r(nd, [s], CONDS, CLEAN_JPEG) for s in HARD) if n_cond >= len(CONDS_S24) else None,
             "r_defocus_s4": mean(r_of(nd, s, "defocus_blur:4", CLEAN_JPEG) for s in HARD),
             "conditions": n_cond,
@@ -360,11 +371,12 @@ def summary_md(entries, problems, n_paper):
         lines += [f"**{len(problems.items)} problem(s):**", ""] + [f"- {p}" for p in problems.items] + [""]
     else:
         lines += [f"All {len(entries)} entries are valid; the paper's numbers are reproduced ({n_paper} values).", ""]
-    lines += ["| Entry | Status | Clean nDCG@5 | Mean R | Mean R (s2, s4) | R, defocus s4 | retr-mCE |",
-              "|---|---|---|---|---|---|---|"]
+    lines += ["| Entry | Status | Hard set, damaged nDCG@5 | Damaged nDCG@5 | Clean nDCG@5 | Mean R | Mean R (s2, s4) | R, defocus s4 | retr-mCE |",
+              "|---|---|---|---|---|---|---|---|---|"]
     for e in sorted(entries, key=lambda e: (e["verification"] == "paper", e["name"].lower())):
-        v = e["vidore"]
-        lines.append(f"| {e['name']} | {e['verification']} | {fmt(v['clean'])} | {fmt(v['mean_r'])} | "
+        v, h = e["vidore"], e["hard"] or {}
+        lines.append(f"| {e['name']} | {e['verification']} | {fmt(h.get('damaged'))} | {fmt(v['damaged'])} | {fmt(v['clean'])} | "
+                     f"{fmt(v['mean_r'])} | "
                      f"{fmt(v['mean_r_s24'])} | {fmt(v['r_defocus_s4'])} | {fmt(v['retr_mce'])} |")
     return "\n".join(lines) + "\n"
 

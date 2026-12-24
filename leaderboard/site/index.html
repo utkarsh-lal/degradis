@@ -20,38 +20,43 @@
 <div class="wrap pagehead">
   <p class="lede">How much of its retrieval quality does a document retriever keep when the pages it indexes are
     blurred, faded, rotated, compressed or badly copied? Twelve corruption types at four severities, each level
-    measured by an independent OCR engine, on the same pages for every system.</p>
+    measured by an independent OCR engine, on the same pages for every system. The main ranking uses the hard set:
+    annual reports and earnings slides.</p>
   <dl class="facts" id="facts"></dl>
 </div>
 
 <main id="main" class="wrap">
   <div class="tabs" role="tablist" aria-label="Leaderboard views" id="tabs">
-    <button role="tab" id="tab-vidore" aria-controls="panel-vidore" aria-selected="true">ViDoRe V1</button>
-    <button role="tab" id="tab-financial" aria-controls="panel-financial" aria-selected="false" tabindex="-1">Financial pages</button>
+    <button role="tab" id="tab-hard" aria-controls="panel-hard" aria-selected="true">Hard set (main ranking)</button>
+    <button role="tab" id="tab-vidore" aria-controls="panel-vidore" aria-selected="false" tabindex="-1">ViDoRe V1</button>
     <button role="tab" id="tab-lookalike" aria-controls="panel-lookalike" aria-selected="false" tabindex="-1">Look-alike pages</button>
     <button role="tab" id="tab-types" aria-controls="panel-types" aria-selected="false" tabindex="-1">By corruption type</button>
     <button role="tab" id="tab-submit" aria-controls="panel-submit" aria-selected="false" tabindex="-1">Submit a model</button>
     <button role="tab" id="tab-metrics" aria-controls="panel-metrics" aria-selected="false" tabindex="-1">About the metrics</button>
   </div>
 
-  <section role="tabpanel" id="panel-vidore" aria-labelledby="tab-vidore">
-    <p class="intro"><strong>R</strong> is the share of a system's clean retrieval quality (nDCG@5) that survives a
-      corruption; 1 means no loss. <strong>Mean R</strong> averages it over all 48 corrupted conditions and the ten
-      ViDoRe V1 subsets. <strong>retr-mCE</strong> compares absolute error with a weak, fixed reference, Tesseract&nbsp;→&nbsp;BM25
-      (lower is better). Read robustness next to clean quality: a weak system can lose little.</p>
-    <div class="table-wrap" id="t-vidore"></div>
-    <p class="note">Systems within about 0.005 in mean R are not separated by the data. Mean R (s2, s4) uses severities
-      2 and 4 only, so it also covers the two systems run on that reduced grid. The OCR pipelines ran on their own
-      subsets of ViDoRe V1 and are not ranked with the visual systems.</p>
+  <section role="tabpanel" id="panel-hard" aria-labelledby="tab-hard">
+    <p class="intro"><strong>Compare new retrievers here.</strong> The hard set holds annual reports (<strong>D1</strong>, from
+      ViDoRe V3) and earnings slides (<strong>D2</strong>, from REAL-MM-RAG). Current systems find most ViDoRe V1 pages easy; these
+      pages still separate them. Systems are ranked by <strong>damaged nDCG@5</strong>, the retrieval quality on corrupted pages,
+      averaged over all 48 corrupted conditions, with equal weight for D1 and D2.</p>
+    <div class="table-wrap" id="t-hard"></div>
+    <p class="note">Clean nDCG@5 is measured on the lossless page. <strong>R</strong> is the share of clean quality that survives a
+      corruption; it divides by the clean page stored as JPEG, like the corrupted pages. The (s2, s4) column uses severities 2 and 4
+      only, so it also covers the two systems run on that reduced grid, which have no rank. The OCR pipelines ran seven conditions here
+      (clean, defocus blur at every level, motion blur and ink bleed at the strongest), so only their clean results and the strongest
+      defocus blur are shown.</p>
   </section>
 
-  <section role="tabpanel" id="panel-financial" aria-labelledby="tab-financial" hidden>
-    <p class="intro">Annual reports (<strong>D1</strong>, from ViDoRe V3) and earnings slides (<strong>D2</strong>, from
-      REAL-MM-RAG): pages that are harder to retrieve even when clean. Clean nDCG@5 is measured on the lossless page;
-      R divides by the clean page stored as JPEG, like the corrupted pages, and averages D1 and D2 with equal weight.</p>
-    <div class="table-wrap" id="t-financial"></div>
-    <p class="note">The OCR pipelines ran seven conditions here (clean, defocus blur at every level, motion blur and
-      ink bleed at the strongest), so only their result under the strongest defocus blur is shown.</p>
+  <section role="tabpanel" id="panel-vidore" aria-labelledby="tab-vidore" hidden>
+    <p class="intro">For comparison with published ViDoRe V1 results. Systems are ranked by <strong>damaged nDCG@5</strong>, the retrieval quality on corrupted pages, averaged
+      over all 48 corrupted conditions and the ten ViDoRe V1 subsets. <strong>R</strong> is the share of a system's clean retrieval quality (nDCG@5) that survives a
+      corruption; 1 means no loss, and <strong>mean R</strong> averages it the same way. <strong>retr-mCE</strong> compares absolute error with a weak, fixed reference, Tesseract&nbsp;→&nbsp;BM25
+      (lower is better). Mean R alone can mislead: a weak system can lose little.</p>
+    <div class="table-wrap" id="t-vidore"></div>
+    <p class="note">Systems within about 0.005 in mean R are not separated by the data. The (s2, s4) columns use severities
+      2 and 4 only, so they also cover the two systems run on that reduced grid, which have no rank. The OCR pipelines ran on their own
+      subsets of ViDoRe V1 and are not ranked with the visual systems.</p>
   </section>
 
   <section role="tabpanel" id="panel-lookalike" aria-labelledby="tab-lookalike" hidden>
