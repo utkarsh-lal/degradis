@@ -9,7 +9,8 @@
 **A severity-controlled, OCR-calibrated corruption-robustness benchmark for visual
 document retrieval.**
 
-Degradis corrupts the *indexed page images* of ten ViDoRe V1 subsets with 12 corruption
+Degradis corrupts the *indexed page images* of 13,551 pages (a hard set of annual reports and earnings
+slides, ten ViDoRe V1 subsets and generated look-alike pages) with 12 corruption
 types (five families) at four calibrated severities, and evaluates visual document
 retrievers (ColPali / ColQwen family, DSE, GME, jina-embeddings-v4, Qwen3-VL retrievers,
 Nemotron-ColEmbed, Tomoro-ColQwen3) head-to-head with OCR pipelines on identical
@@ -39,7 +40,7 @@ opt-out requests — see [Takedown and opt-out](#takedown-and-opt-out)).
 | Component | Size / count | Where |
 |---|---|---|
 | Corruption taxonomy v1.0 (locked 2026-07-02) | 12 core types × 5 families × 4 severities = 48 corrupted conditions + clean; one locked compound type (`dim_scan`) excluded from all core aggregates | `configs/taxonomy.yaml` |
-| Corpus (pinned upstream revisions) | 10 ViDoRe V1 subsets, 6,729 unique pages, 3,943 queries | `src/docrobust/data/registry.py` |
+| Corpus (pinned upstream revisions) | 13,551 pages: the hard set (annual reports and earnings slides, 5,222 pages, 1,361 queries), 10 ViDoRe V1 subsets (6,729 pages, 3,943 queries) and generated look-alike pages (1,600 pages, 4,800 queries) | `src/docrobust/data/registry.py` |
 | Redistributable corrupted images | 2 subsets (shiftproject, tatdqa): 1,277 pages × 48 conditions = 61,296 JPEG-q85 images, 22.7 GiB, with per-subset `manifest.jsonl` | [`utkarsh-lal/degradis`](https://huggingface.co/datasets/utkarsh-lal/degradis) |
 | Deterministic loader + `verify` CLI | regenerates any cell of any subset from its clean page; exits nonzero on mismatch | `src/docrobust/data/loader.py`, `scripts/verify.py` |
 | Calibration table + band table | 175 real pages × 13 types × 4 severities = 9,100 held-out docTR ΔCER / SSIM / MS-SSIM measurements; 52 condition aggregates; cross-type band table | `docs/calibration/` |
@@ -50,13 +51,13 @@ opt-out requests — see [Takedown and opt-out](#takedown-and-opt-out)).
 | Retrieval harness | 15 result rows (12 visual rows from 11 checkpoints + 3 OCR rows), pinned revisions, persist-first scoring | `src/docrobust/retrieval/` |
 | Datasheet, licensing, citation | Gebru et al. datasheet; tiered licensing with takedown; CFF citation | `docs/DATASHEET.md`, `LICENSING.md`, `CITATION.cff` |
 
-Headline measurements (details and scope qualifiers in the paper): retrieval loss tracks
+Headline measurements (details and scope qualifiers in the paper): heavy damage costs 39 % of
+clean nDCG@5 on the hard set and 12 % on ViDoRe V1; retrieval loss tracks
 OCR-measured legibility, and at equal legibility, smaller pixel change does not protect retrieval
-(pooled *r* = −0.574 over 4,800 full-grid cells);
-defocus blur costs a 44.6 % mean relative nDCG@5 drop at severity 4 while nine of twelve
-types cost under 5 %; the OCR-versus-visual verdict is a property of the OCR engine, not the
-paradigm; corrupting the gold page costs the ten visual systems, on average, 2.6 nDCG points
-more than corrupting distractors.
+(pooled *r* = −0.776 over 960 results on the hard set and −0.574 over 4,800 on ViDoRe V1);
+defocus blur at severity 4 costs 90.3 % on the hard set and 44.6 % on ViDoRe V1, while four and nine of the
+twelve types cost under 5 %; the OCR-versus-visual verdict is a property of the OCR engine, not the
+paradigm.
 
 **Query protocol.** Degradis keeps every query row of the upstream test splits, including duplicate query texts (docvqa 49, tatdqa 17, infovqa 6 surplus copies); qrels are per query row. The ViDoRe leaderboard evaluator merges identical query texts, so Degradis clean scores on docvqa run below leaderboard values for the same model.
 
@@ -543,11 +544,19 @@ person. No other human data was collected.
 
 ## Roadmap
 
-- Retrieval evaluation of the locked compound `dim_scan` condition (generation ships now;
-  its matrices do not).
+**Version 2** will add new parts beside the existing ones. The pages and scores of version 1 stay unchanged.
+
+- Combined damage, starting with the locked compound `dim_scan` condition (its pages can be made now;
+  its retrieval evaluation has not been run).
+- Real photographs with blur.
+- Hard pages outside finance.
+- More languages.
+
+Also planned or done:
+
 - **Done (reported in the paper, Section 5.3):** the template-collapse extension to all systems:
   all 15 rows, OCR baselines, and an element-targeted stratum (table cell, figure, body
-  text), on the 1,600 generated look-alike pages, with the tests H6 and H7 (the
+  text), on the 1,600 generated look-alike pages, with the tests H5 and H6 (the
   pilot covers one single- and one multi-vector model).
 - Corruption-augmented recovery: adapter
   fine-tuning on corrupted views against a mandatory clean-tuning control, scored on seen vs.
