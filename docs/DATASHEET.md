@@ -1,63 +1,166 @@
 # Degradis — Datasheet
 
-Format: *Datasheets for Datasets* (Gebru et al., 2021), section by section. Every
-answer below is drawn from the repository's own records; each section ends with a
-**Sources** line naming the file(s) it traces to. Nothing here is asserted that a
-repository document or the frozen canonical store does not support.
+This datasheet follows *Datasheets for Datasets* (Gebru et al., 2021). Sections 1 to 6 are
+a short guide. The full details follow, and each part there ends with the files its answers come from.
+The paper says who made the dataset, how AI was used and how it was funded.
 
 | | |
 |---|---|
 | Dataset name | **Degradis** — a severity-controlled corruption-robustness benchmark for visual document retrievers (the Python package and CLI are still named `docrobust`; the benchmark name is Degradis) |
-| Datasheet version | For the v1.0.0 public release; first prepared 2026-09-06, updated 2026-12-21 |
-| Maintainer / contact | Utkarsh Lal, Independent Researcher — utkarsh.lal.official1@gmail.com |
+| Datasheet version | For the v1.0.0 public release; first prepared 2026-09-06, updated 2026-12-24 |
+| Maintainers / contact | The authors; contact Utkarsh Lal — utkarsh.lal.official1@gmail.com |
 | Dataset repository | [`utkarsh-lal/degradis`](https://huggingface.co/datasets/utkarsh-lal/degradis) on Hugging Face |
 | Code repository | <https://github.com/utkarsh-lal/degradis> |
 | Archival DOI | [`10.5281/zenodo.24406003`](https://doi.org/10.5281/zenodo.24406003) (Zenodo) |
 | Taxonomy version | v1.0 (LOCKED 2026-07-02, `configs/taxonomy.yaml`) |
 | Code license | MIT (`LICENSE`); vendored ImageNet-C functions Apache-2.0 (`NOTICE`) |
-| Data licenses | Per subset, inherited from upstream; the generated look-alike pages CC-BY-4.0 — see §6 |
+| Data licenses | Per subset, inherited from upstream; the generated look-alike pages CC-BY-4.0 — see Section 6 |
 
 ---
 
-## 1. Motivation
+## 1. Purpose
 
-**1.1 For what purpose was the dataset created?**
-Degradis measures how visual document retrievers degrade when the *indexed page
-images* — not the queries — are corrupted at controlled, graded intensity. It applies
-12 corruption types across 5 families (photometric, geometric, compression, blur,
-scan-physical), each at 4 severities, plus one compound condition (`dim_scan`,
-reported separately), to the 10 ViDoRe V1 evaluation subsets. The gap it fills is
-severity-controlled *measurement*: severities are fixed parametrically and
-characterized against a held-out OCR engine's character error rate (ΔCER), so that a
-retriever's robustness can be read per type and per severity rung rather than as one
-aggregate. The calibration covariate is the same quantity the headline analysis
-regresses retrieval loss on, so the instrument and the finding are one object.
-Degradis is offered as infrastructure — an instrument, not a restatement that
-degradation hurts.
+Degradis measures how well visual document retrievers still find the right page when the pages they
+index are damaged. The queries stay clean. It applies 12 types of damage from five families
+(photometric, geometric, compression, blur, scan-physical), each at four levels, to 13,551 pages: a
+hard set of annual reports and earnings slides (5,222), the ten ViDoRe V1 subsets (6,729) and generated
+look-alike pages (1,600). The hard set is the main set: compare new retrievers there (Section 5).
 
-**1.2 Who created the dataset and on behalf of which entity?**
-A single independent researcher (Utkarsh Lal), on his own behalf. Implementation was
-assisted by AI coding agents under the author's direction (module implementers,
-integration, two independent adversarial review agents, fix passes); all design
-decisions, the taxonomy, the statistical methodology and the verification of results
-remain the author's responsibility.
+Each level has fixed settings, and a separate OCR engine measures how much harder it makes the text to
+read (ΔCER, the added character error). So you can see which damage hurts a retriever, and at which
+level, instead of one overall score. The paper relates retrieval loss to this same measure. One combined
+type (`dim_scan`) is measured but not used in retrieval.
 
-**1.3 Who funded the creation of the dataset?**
-No grant or institutional funding is declared. Compute for the evaluation matrix was
-rented single-GPU cloud capacity (total consumed not separately metered). The author declares no competing interests
-relevant to the work.
+## 2. What is in it
 
-*Sources:* the Degradis paper.
+| Set | Pages | Queries | What it holds |
+|---|---:|---:|---|
+| **Hard set** | 5,222 | 1,361 | 2,942 pages from annual reports (six FY2024 10-K filings) and 2,280 earnings slides (65 quarterly decks) |
+| **ViDoRe V1** | 6,729 | 3,943 | Ten subsets of an existing benchmark: reports, scanned documents, tables, infographics and scientific figures; eight in English, two in French |
+| **Look-alike pages** | 1,600 | 4,800 | Generated business pages in 200 families of eight; the pages of a family differ only in their printed values |
+| **Total** | **13,551** | **10,104** | |
+
+Every page has 48 damaged versions (12 types × 4 levels), which makes 650,448 damaged images. Each
+query has labels that say which page or pages answer it.
+
+Where to find it:
+
+- **Hugging Face:** 61,296 damaged images (22.7 GiB) from two ViDoRe V1 subsets, `tatdqa` and `shiftproject`,
+  and the clean look-alike pages with their queries.
+- **GitHub:** the code, which rebuilds all other damaged images on your machine, the OCR-error
+  measurements and the scores of every system.
+- **Zenodo:** the stored score of every query against every page (17.7 GB) and a copy of the code.
+
+Two smaller tests use real documents:
+
+- **Real slide families:** 111 groups of earnings slides that reuse one template across quarters (228 queries).
+- **Real captures** (`realcapture/`): scans and photographs of pages made by other teams, with 718 queries on
+  Real5-OmniDocBench and 620 on PureDocBench in the paper's results.
+
+*Full details: 2.1 to 2.15.*
+
+## 3. How it was made
+
+- **ViDoRe V1 and the hard set** were downloaded from their original repositories at fixed versions. Their
+  queries and labels are unchanged.
+- **The look-alike pages** are synthetic and made from scratch. Claude was used to create the generator
+  (`gen_families.py`), including the page layouts, wording (much of it written by the authors) and query
+  templates. No language model runs when pages are made. The generator picks a layout and fictitious names for
+  each family, then draws random values for every page until each queried value is unique in its family. So the
+  right page for each query is known.
+- **The damage** comes from 12 types. Six use ImageNet-C's published code, three use Augraphy's effects and three
+  our own OpenCV routines. Each damaged image is one clean page passed through one type at one level. No AI model
+  runs in this step, and the same page always gets the same damage.
+- **The levels** have fixed settings that were not tuned to any retriever. An OCR engine that no evaluated system
+  uses (docTR) read the clean and the damaged version of 175 ViDoRe V1 pages and of 25 pages from each half of the
+  hard set. The added reading error (ΔCER) is the measure of each level.
+- **The real-capture queries** were written by Mistral-7B-Instruct-v0.3 from the text of the pages and filtered
+  with automatic tests and Phi-3.5-mini-instruct.
+
+*Full details: 3.1 to 3.9 (sources, look-alike pages) and 4.1 to 4.9 (damage, settings, levels).*
+
+## 4. Checks
+
+- **By hand:** the authors checked 700 items, one person per item: 400 answer-location labels made by a model and
+  300 queries (100 each from the look-alike pages, the real slide families and the real captures). 3.4 gives the
+  results.
+- **Images:** pixel checksums show whether a rebuilt image is exact. ViDoRe V1 has one per image, the hard set
+  and the look-alike pages one per type and level. On another kind of machine a few types can differ slightly (4.4).
+- **Levels:** on the ViDoRe V1 pages, the mean reading error never falls from level 1 to level 4 for any type. Three
+  more OCR engines agree on this order within a small tolerance, except for one step with Tesseract (4.6).
+- **Labels:** an audit of the hard set found eight queries with doubtful labels. The paper's tests are also run
+  without them (2.9).
+- **Scores:** every result on the three sets can be recomputed from the stored scores, without a GPU.
+- **Real damage:** real scans and photos lose about as much quality as synthetic pages with the same share of
+  unreadable words, or more: under 5% with under half of the words lost, about a fifth with over three quarters
+  lost (5.4).
+- **Code:** more than 1,000 automated tests.
+
+*Full details: 2.9, 3.4, 4.4, 4.6 and 5.4.*
+
+## 5. How to use it
+
+**Compare retrievers on the hard set.** The leaderboard ranks them by mean nDCG@5 under its seven
+heavy conditions: the strongest level of defocus blur, motion blur, ink bleed, rotation, perspective, pixelate and
+resolution loss. Clean nDCG@5, mean R (damaged score divided by clean score) and ViDoRe V1 are shown beside it.
+
+| To | Use |
+|---|---|
+| compare a new retriever | the hard set |
+| compare with published results | ViDoRe V1 |
+| test whether a retriever reads printed values | the look-alike pages |
+
+The README has a five-step quickstart. Adding a retriever takes one wrapper module, and scoring it needs a GPU with
+24 GB. A small test runs on a laptop CPU in under five minutes.
+
+Four rules:
+
+- Compare types by their reading error (ΔCER), not by their level number. Level 4 of one type can be milder than
+  level 1 of another.
+- Give every subset the same weight. One subset, tatdqa, holds about 42% of the ViDoRe V1 queries.
+- Never show a damaged page as an original.
+- Do not share rebuilt images of the pages that we may not redistribute (Section 6).
+
+The damage is synthetic and applied one type at a time, the hard set is financial and most pages are in English.
+
+*Full details: 5.1 to 5.6.*
+
+## 6. Licences and upkeep
+
+| Part | Terms |
+|---|---|
+| Code | MIT |
+| Degradis's own data: look-alike pages, reading-error measurements, scores | CC BY 4.0 |
+| Damaged `tatdqa` images | CC BY 4.0, with a note that the pages were changed |
+| Damaged `shiftproject` images | MIT tag, plus The Shift Project's own terms: name the source and label the pages as damaged for research |
+| The other eight ViDoRe V1 subsets and the hard set | No images shared. The code rebuilds them from the originals, which keep their own terms |
+| Real captures | No images shared. The Real5-OmniDocBench queries, labels and scores are for non-commercial research only; those of PureDocBench are CC BY 4.0 |
+
+- **Access:** everything opens without a login.
+- **Privacy:** Degradis collects no new data about people. Names can appear where they appear in the original public
+  documents (2.14).
+- **Removal requests:** write to utkarsh.lal.official1@gmail.com. The item is taken down promptly, within days (6.8).
+- **Updates:** the authors maintain the release. Every version has a number and a changelog. A change to the
+  damage settings needs a new taxonomy version, and published results are never overwritten.
+- **Plans:** a version 2 will add combined damage, real photographs with blur, hard pages outside finance and more
+  languages. The pages and scores of version 1 stay unchanged (7.7).
+- **Archive:** the stored scores have a DOI, so the results can be recomputed without the maintainers.
+
+*Full details: 6.1 to 6.8 and 7.1 to 7.8.*
 
 ---
 
-## 2. Composition
+# Full details
+
+This part follows the questions of *Datasheets for Datasets*. A number such as 3.4 always points here.
+
+## Composition (2.1 to 2.15)
 
 **2.1 What do the instances represent?**
 Degradis has four kinds of instances, all keyed to the same page identifiers:
 
 1. **Corrupted page images** — one JPEG per (subset, page, corruption type, severity)
-   cell, a synthetic degradation of an upstream ViDoRe page. Only the two
+   cell, a synthetic degradation of a clean page. Only the two
    *redistributable* subsets ship as images; the eight *loader-only* subsets of the v1.0
    grid (tabfquad among them since 2026-09-25) ship as a deterministic transform that
    regenerates the identical pixels from the upstream pages (never as images).
@@ -68,7 +171,7 @@ Degradis has four kinds of instances, all keyed to the same page identifiers:
    per condition in the result rows (4.4).
 3. **Calibration rows** — per (page, type, severity) covariates (SSIM, MS-SSIM,
    held-out-engine ΔCER) on a 175-page panel, aggregated into a per-condition table
-   and a cross-type band table.
+   and a cross-type band table, plus a 25-page panel for each financial subset (4.6).
 4. **Score-store rows and matrices** — per (system, subset, condition) retrieval
    metrics in a frozen store, backed by persisted fp16 query×page score matrices from
    which every published metric recomputes bit-exactly on ViDoRe V1; results on the hard set
@@ -100,18 +203,49 @@ labels (3.4).
 | **Total, v1.0 grid (10 subsets)** | | | | **6,729** | **3,943** | | 8 English / 2 French |
 | `vidore_v3_finance_en` | `vidore/vidore_v3_finance_en` | 2 loader-only (v1.1) | `cc-by-4.0` (covers the annotations; the pages are publicly available SEC filings, licensing inherited from their publishers) | 2,942 | 309 | 215 human, 94 synthetic; graded multi-page qrels | English |
 | `realmmrag_finslides` | `ibm-research/REAL-MM-RAG_FinSlides` | 2 loader-only (v1.1) | `cdla-permissive-2.0` | 2,280 | 1,052 | Pixtral-12B-generated, LLM-filtered, three rephrase levels | English |
+| `template_collapse_v1_1` (look-alike pages) | generated by Degradis (3.9) | 1 redistributable | `cc-by-4.0` | 1,600 | 4,800 | Fixed templates, two phrasings each | English |
+| **Total, all three sets** | | | | **13,551** | **10,104** | 48 conditions make 650,448 damaged images | |
 
 Tier totals on the v1.0 grid: Tier 1 = 1,277 pages / 1,763 queries; Tier 2 = 5,452 pages /
 2,180 queries (1,347 / 2,043 and 5,382 / 1,900 until tabfquad moved to Tier 2 on
-2026-09-25). The last two rows are the v1.1 hard set (`grid="v1.1"`, counts measured
+2026-09-25). The two financial rows are the v1.1 hard set (`grid="v1.1"`, counts measured
 2026-09-25 from the pinned parquet files, never pooled with the v1.0 macro): 2 subsets,
 5,222 pages, 1,361 queries.
 Page sizes: the annual reports (`vidore_v3_finance_en`) are 1700×2200 pixels, the earnings
 slides (`realmmrag_finslides`) mostly 1080×658 or 1188×968, and the generated look-alike
 pages (`template_collapse_v1_1`) 1654×2339.
+
+*Real-capture check.* `realcapture/`, added to the code repository in the release after v1.0.0, tests
+retrievers on scans and photographs made by other teams. The user's machine rebuilds the images; it
+is not a registry subset.
+
+| | Real5-OmniDocBench | PureDocBench (secondary) |
+|---|---|---|
+| Captures | 3,105: 621 English pages in five conditions (scanned, warped, screen photo, uneven light, skewed) | 441 of 441 Latin-script pages: 380 photographs of prints, photocopies or a monitor, and 61 compressed screenshots |
+| Pages searched | all 1,355 clean pages of OmniDocBench v1.5 | 446 clean pages |
+| Queries in the paper's results | 718 | 620 |
+
+A page is used only if docTR can read its clean version. Mistral-7B-Instruct-v0.3 wrote the queries
+from the pages' ground-truth text, never from the images; each has one relevant page. A query was kept
+only if it passed four tests:
+
+1. Its format is valid.
+2. If it asks for a value, the value is on its page and on no other page.
+3. BM25 over the ground-truth text ranks its page first.
+4. Phi-3.5-mini-instruct answers yes to four checks. Value query: it does not point at the page ("in
+   this table"), the page gives this answer, and only one answer, and the query does not contain it.
+   Topic query: it does not point at the page, the page covers it, it is specific to the page, and
+   it is clear English.
+
+No test compares a query's wording with its page: 347 of the 718 repeat more than three words in a row
+from it. The queries are easy: on the clean Real5 pages, the ten systems run on every condition average
+nDCG@5 0.97. The release leaves out the six queries that our hand check removed (3.4) and four whose
+personal details could not be rebuilt (2.14). It adds 4 and 28 queries that pass when only Phi-3.5's
+final verdict counts and not its four checks.
+
 Two further registry entries are Tier 3 *eval-only* placeholders (RVL-CDIP, Tobacco3482:
 UCSF Industry Documents Library terms; IDs + scores only, never images). They were
-reserved for a real-degradation check that the real-capture check of §5.4 has replaced;
+reserved for a real-degradation check that the real-capture check of 5.4 has replaced;
 **no score is published on them**.
 
 *Corruption grid:* 12 core types × 4 severities = 48 corrupted conditions + clean = 49
@@ -150,11 +284,12 @@ On the hard set and the look-alike pages, the three OCR pipelines run on clean p
 defocus blur s1–s4, and motion blur and ink bleed at s4.
 
 Five `vidore/colSmol-256M` pilot cells are present in the store and excluded from every
-aggregate. The fp16 score matrices behind the store total 1.9 GB.
+aggregate. The fp16 score matrices behind this store total 1.9 GB; the archive holds 17.7 GB with
+those of the hard set, the look-alike pages and the clean-JPEG control.
 
 **2.3 Does the dataset contain all possible instances or is it a sample?**
-The page corpus is the complete ViDoRe V1 evaluation set at the pinned revisions after
-deduplication — not a sample. The calibration panel is a 25-page sample per subset over
+The ViDoRe V1 pages are the complete evaluation set at the pinned revisions after deduplication, and
+the financial subsets keep every page — not samples. The look-alike pages are a fixed set (3.9). The calibration panel is a 25-page sample per subset over
 7 of the 10 subsets (docvqa, infovqa, arxivqa are not in the calibration panel; band
 values for them are extrapolated from the other seven). The OCR panels and the two
 reduced-grid systems cover the grid partially, exactly as tabulated above.
@@ -169,7 +304,8 @@ version) and execution stamps (code commit, GPU type, run name, pseudonymized po
 labels, UTC bounds).
 
 **2.5 Is there a label or target associated with each instance?**
-Relevance judgements are the upstream ViDoRe qrels (query → page), unchanged. The
+Relevance judgements are the upstream qrels (query → page), unchanged; for the look-alike pages the
+generator records the answer page. The
 benchmark's targets are derived: ΔnDCG@5 and relative robustness R = m_corrupted /
 m_clean per (system, subset, condition), with retr-mCE as a secondary league-table
 metric normalized by the Tesseract→BM25 row under a 0.25 denominator floor.
@@ -178,8 +314,9 @@ metric normalized by the Tesseract→BM25 row under a 0.25 denominator floor.
 Yes, deliberately and disclosed: (a) loader-tier pixels are never shipped; (b) clean
 pages are not re-shipped; (c) `dim_scan` shards are not in the Tier-1 build and no
 `dim_scan` retrieval scores exist in v1.0; (d) the Tesseract panel covers 5 subsets
-(arxivqa, docvqa, infovqa, government_reports, healthcare never computed); the Surya
-panels cover 6 subsets at the reduced grid; the two reduced-grid systems lack
+(shiftproject, tabfquad, tatdqa, artificial_intelligence, energy; arxivqa, docvqa, infovqa,
+government_reports, healthcare never computed); the Surya panels cover 6 subsets at the
+reduced grid (arxivqa, docvqa, tatdqa, artificial_intelligence, government_reports, healthcare); the two reduced-grid systems lack
 severities 1 and 3; (e) the corruption-augmented LoRA recovery experiment was not run (roadmap); (f)
 no eval-only-tier scores exist.
 
@@ -195,8 +332,9 @@ as distinct corpus pages (identity is the key, not the pixels): 6 such pages in 
 **2.8 Are there recommended data splits?**
 Degradis is evaluation-only; all subsets are upstream *test* splits and there is no
 training split. Every reported mean is a macro-average with equal subset weight
-because tatdqa alone holds ≈42% of all queries (1,663 of 3,943). The confirmatory unit
-is the query, with per-subset means macro-averaged over the ten subsets.
+because tatdqa alone holds ≈42% of all queries (1,663 of 3,943). The hypothesis tests
+count queries (H1, H5) or systems (H3, H4, H6); H2 is not tested. Bootstrap intervals resample
+queries, subsets (H2) or pages (real captures).
 
 **2.9 Are there any errors, sources of noise, or redundancies?**
 Disclosed: (a) freezing the store collapsed 6,249 row copies to 5,952 unique cells;
@@ -211,7 +349,8 @@ covariate. (e) Per-page severity monotonicity is low for `perspective` (corner j
 is redrawn per severity) although the population ladder is decisive. (f) v1.1:
 pixel-identical pages are kept (finance_en 13, FinSlides 25, none gold); one finance_en
 gold page has an unjudged near-copy (2 queries); 3 FinSlides query texts recur with
-different gold pages (`docs/v1_1/ws_d/duplicate_audit_*.json`).
+different gold pages (`docs/v1_1/ws_d/duplicate_audit_*.json`). These are the paper's eight queries
+with doubtful labels; its tests are also run without them.
 
 **2.10 Is the dataset self-contained, or does it link to external resources?**
 Tier 1 (images + manifests), the calibration data, the frozen store and the matrices
@@ -241,7 +380,8 @@ Degradis adds no confidential data. Upstream page content is public: publicly fi
 financial reports (tatdqa), publicly distributed think-tank reports (shiftproject),
 French industry tables (tabfquad), web-crawled topical PDFs (syntheticDocQA),
 litigation-released industry documents from the UCSF Industry Documents Library
-(docvqa), web-collected infographics (infovqa) and arXiv figures (arxivqa). The UCSF-,
+(docvqa), web-collected infographics (infovqa), arXiv figures (arxivqa), 10-K filings (annual
+reports) and earnings decks (slides). The look-alike pages are fictitious. The UCSF-,
 web- and arXiv-sourced pages and the tabfquad table crops are loader-only: Degradis
 redistributes none of their pixels.
 
@@ -261,21 +401,26 @@ some tabfquad identifiers embed a local file-system path prefix from the upstrea
 compilation. These identifiers are load-bearing (the per-cell seed hashes `image_id`),
 so they cannot be renamed without a taxonomy version bump.
 
+The query texts of the real-capture check (2.2) were checked for personal details. Where a query names a real person
+or holds an e-mail address or a home address, those words are removed from the public file and rebuilt on the user's
+machine from the pinned upstream annotations (53 Real5-OmniDocBench queries and 1 PureDocBench query). Four
+Real5-OmniDocBench queries whose details could not be rebuilt exactly are not released.
+
 **2.15 Does the dataset contain data that might be considered sensitive?**
 No sensitive categories are added. See 2.11 and 2.14. Data-subject or rights-holder
-requests are served through the takedown/opt-out route in §6.
+requests are served through the takedown/opt-out route in 6.8.
 
 *Sources:* `src/docrobust/data/registry.py`; `audit/2026-07-01/AUDIT.md` and the per-repo
 card snapshots in `audit/2026-07-01/`; `docs/paper/canonical_numbers.json` (provenance
-block); the Degradis paper;
+block); the paper;
 `docs/calibration/CALIBRATION_REPORT.md`.
 
 ---
 
-## 3. Collection Process
+## Collection Process (3.1 to 3.9)
 
 **3.1 How was the data associated with each instance acquired?**
-All pages, queries and qrels were downloaded from the upstream ViDoRe repositories at
+The ViDoRe V1 pages, queries and qrels were downloaded from the upstream repositories at
 the pinned revisions (`scripts/export_corpus.py`, 2026-07-02), deduplicated by
 (`image_filename`, `page`) with bit-identical pixel checksums enforced within every
 deduplication group. Queries were not deduplicated: every upstream query row is kept, including
@@ -285,8 +430,9 @@ docvqa run below leaderboard values for the same model. Counts were verified twi
 datasets-server `/size` and `/statistics` APIs on 2026-07-01 (no value changed) and by
 the full export on 2026-07-02 (which resolved the unique-page counts the API could not
 observe: tatdqa 1,663 rows → 277 pages; tabfquad 280 rows → 70 pages; the four
-syntheticDocQA subsets 1,000 rows → 968 / 977 / 972 / 965 pages). Corrupted pixels are
-*generated*, not collected (§4). Scores were computed by the project's own harness on
+syntheticDocQA subsets 1,000 rows → 968 / 977 / 972 / 965 pages). The financial subsets were
+downloaded the same way in September 2026; the look-alike pages were generated (3.9). Corrupted pixels are
+*generated*, not collected (4.2). Scores were computed by the project's own harness on
 rented single-GPU cloud instances.
 
 **3.2 What mechanisms or procedures were used to collect the data?**
@@ -305,42 +451,48 @@ The corpus is not a sample (2.3). The calibration panel takes 25 pages per subse
 (SHA-256 of a published label, shared across models).
 
 **3.4 Who was involved in the data collection process and how were they compensated?**
-The author alone, assisted by AI coding agents (1.2). No crowd workers, annotators or
-contractors were engaged. The only new human annotation is the author's own hand check (a
-self-review):
+The authors alone, with Claude; no crowd workers, annotators or contractors. The only new human
+annotation is the authors' own check of 700 items, one person per item:
 
-- **400 answer-location labels**, 200 per subset for infovqa and D2, checked against a
-  gate of Cohen's κ ≥ 0.85. infovqa passes (κ = 0.93), so its labels serve
-  as evidence; D2 fails (κ = 0.60), so D2 results by answer location are indicative only.
-  The check ran with the model's labels visible for 395 of the 400 items (blind for 5),
-  which can inflate agreement.
-- **200 queries**: 100 look-alike queries (all correct, as the author reported; no per-item
-  marks were saved) and 100 queries of the real slide families built from D2 (after a second
-  look at the 12 marked ambiguous, made with an AI assistant: 92 correct, 7 ambiguous, 1 wrong).
+- **400 answer-location labels** that InternVL2.5-8B made, 200 each for infovqa and D2. The pass mark
+  was Cohen's κ ≥ 0.85: infovqa passes (κ = 0.93), D2 does not (κ = 0.60), so D2's labels are
+  indicative only. The model's label was visible for 395 of the 400 items, which can inflate
+  agreement. The paper's results do not use these labels: H4 uses the upstream labels of the annual
+  reports.
+- **300 queries**, 100 from each set:
+  - *Look-alike pages:* all correct; no mark was saved for each query.
+  - *Real slide families* (built from D2): 92 correct, 7 ambiguous, 1 wrong, after a second look with
+    Claude at the 12 first marked ambiguous.
+  - *Real captures* (25 at random from each of four groups: value and topic queries of both parts): the
+    first check saved only totals (92 correct, 2 ambiguous, 6 wrong). In a second check, Claude Opus 5.5
+    read all 100 and the authors decided the 20 doubtful ones; 6 were wrong or unclear and are left out
+    of all results. That leaves 718 queries for Real5-OmniDocBench and 620 for PureDocBench, and no
+    conclusion changed. The other 1,244 queries were not checked by hand.
 
 No other human data was collected. Upstream annotation
 provenance is stated per subset in the 2.2 table (human annotators for docvqa,
 infovqa, tatdqa and the base tabfquad queries; LLM-generated, human-filtered queries
 for shiftproject and the four syntheticDocQA subsets; GPT-4V-generated queries for
-arxivqa and the augmentation half of tabfquad).
+arxivqa and the augmentation half of tabfquad; Pixtral-12B-generated, LLM-filtered queries for the
+slides; 94 synthetic among the 309 of the annual reports).
 
 **3.5 Over what timeframe was the data collected?**
 Upstream ViDoRe revisions date from 2025-06-20 (an org-wide card update; static since).
 Degradis timeline: license audit 2026-07-01; corpus export, Tier-1 build, severity
 calibration and taxonomy lock 2026-07-02; evaluation matrix 2026-07 (final merge
 2026-07-25; the canonical-number freeze is pinned to the store's newest row timestamp,
-2026-07-25 UTC); registered statistics folded in 2026-08-23.
+2026-07-25 UTC); registered statistics folded in 2026-08-23; hard set and look-alike pages 2026-09;
+real-capture check 2026-09 to 2026-12.
 
 **3.6 Were any ethical review processes conducted?**
 No. No human-subject data was collected. The pages and queries of the ViDoRe V1 and
 financial subsets are inherited from public benchmarks; the look-alike pages and their
-queries are generated by Degradis; the only human annotation is the author's own check of
-labels and queries described in 3.4.
+queries are generated by Degradis, and so are the queries of the real-capture check; the only
+human annotation is the authors' own check of labels and queries described in 3.4.
 
 **3.7 Did you collect the data from individuals directly, or via third parties?**
-Via third-party public benchmarks (ViDoRe compilations of the upstream sources named
-in 2.11). Individuals whose names appear in upstream documents were not notified and
-did not consent to Degradis specifically; the opt-out route (§6) serves data-subject
+Via third-party public benchmarks (ViDoRe and REAL-MM-RAG; sources in 2.11). Individuals whose names appear in upstream documents were not notified and
+did not consent to Degradis specifically; the opt-out route (6.8) serves data-subject
 requests on the same terms as rights-holder requests.
 
 **3.8 Per-subset provenance and license basis**
@@ -388,13 +540,41 @@ version), and demotes any subset whose provenance is ambiguous to loader-only.
 The W1 audit is re-runnable (`python scripts/license_audit.py --out-dir audit/<date>`)
 and is the standing demotion gate for any future subset.
 
-*Sources:* `LICENSING.md`; `src/docrobust/data/registry.py` (module docstring);
+**3.9 How were the look-alike pages made?**
+The 1,600 pages (`template_collapse_v1_1`) are synthetic and made from scratch; no real document is
+copied. Claude was used to create the deterministic generator (`docs/v1_1/ws_c/gen_families.py`,
+`ws_c_gen-1.0.0`), including the page layouts, wording (much of it written by the authors) and query
+templates. No language or image model runs when pages are made.
+
+| Step | What happens |
+|---|---|
+| Family | 200 families of eight siblings, 40 for each type: statement, invoice, purchase order, KPI sheet, lab report. Siblings share the layout, two fictitious names, addresses, dates, labels, fonts, colours and chart type. They differ only in their printed values. |
+| Values | A number's range is split into eight equal bands, one for each sibling in random order. Totals, tax and running balances are calculated from the values. |
+| Uniqueness | Each queried value must occur once on its page and on no sibling, also when only digits are compared. If not, the family's values are drawn again. 118 families passed at the first draw; the most draws was 76. |
+| Page | Pillow draws it at 1654×2339 pixels (A4 at 200 dpi) in DejaVu fonts. The footer says that the document is synthetic and that its entities, addresses and figures are fictitious. |
+| Queries | Three per page from fixed templates: one value in a table, one on a chart, one in a sentence. Example: "Which Ellsline Capital Bank account statement for Jessane Analytics (Nov 2024) shows a credit of 887.05 on the 'Cash deposit' line?" A second phrasing leaves out the names. The right page is known by construction. |
+| Seeds | `default_rng([20260926, f])` for family *f*, `[20260926, 777]` for the names. All settings, versions and font hashes: `production/config.json`. |
+| Trial run | 20 families with another seed, not released. After it, the fonts were limited to DejaVu, so that pages rebuild exactly, and chart values got a white background. |
+| Checks | `validate.py` finds no error in the 4,800 queries and no difference between siblings outside the values and charts (`production/validation_report.json`). A pixel checksum pins every page. The 100 queries checked by hand were all correct (3.4). |
+
+To rebuild the pages (about two minutes; Pillow 12.3.0, numpy 2.4.6, matplotlib 3.11.0):
+
+```
+python docs/v1_1/ws_c/gen_families.py --out <folder> --production
+python docs/v1_1/ws_c/validate.py --set <folder> --retrieval none
+```
+
+On 24 December 2026 this gave the same 1,600 pages, pixel for pixel, and the same 4,800 queries on a
+second machine (Linux). Guessing among siblings scores 1/8. The queries name the value they look for, so
+read the scores as evidence from a controlled setting, not as everyday search quality.
+
+*Sources:* `LICENSING.md`; `docs/v1_1/ws_c/`; `src/docrobust/data/registry.py` (module docstring);
 `audit/2026-07-01/AUDIT.md` (incl. the 2026-07-02 addendum);
-the Degradis paper.
+the paper.
 
 ---
 
-## 4. Preprocessing, Cleaning and Labeling
+## Preprocessing, Cleaning and Labeling (4.1 to 4.9)
 
 **4.1 Was any preprocessing/cleaning/labeling done?**
 Yes: deduplication (3.1), synthetic corruption, JPEG encoding, severity calibration,
@@ -417,8 +597,13 @@ added for infovqa and D2: assigned by the vision-language model InternVL2.5-8B
 | motion_blur | blur | vendored ImageNet-C (fast cv2 reimplementation, parity-tested) | (radius, σ) (10, 3), (15, 5), (15, 8), (20, 15); direction U(−45°, 45°) |
 | ink_bleed | scan-physical | Augraphy `InkBleed` | intensity (0.30–0.45) → (0.80–0.95), kernel 5×5 → 9×9 |
 | shadow_lighting | scan-physical | Augraphy `LightingGradient` | min_brightness 96, 64, 32, 0; transparency 0.80 → 0.45 |
-| bad_photocopy | scan-physical | Augraphy `BadPhotoCopy` (`noise_type=3` pinned) | noise_value (96–144) → (16–64), sparsity/concentration/iteration/size ladders |
+| bad_photocopy | scan-physical | Augraphy `BadPhotoCopy` (`noise_type=3` pinned) | sparsity (0.20–0.35) → (0.50–0.80), noise_value (96–144) → (16–64), concentration (0.1–0.2) → (0.5–0.7), iterations 1 → 2–3, size 1–2 → 2–4 |
 | dim_scan | compound (separate) | Degradis: V-darkening ∘ Gaussian sensor noise | (−0.2, 0.08), (−0.3, 0.12), (−0.4, 0.18), (−0.5, 0.26) |
+
+Six types use ImageNet-C's published code, three Augraphy's effects and three our own OpenCV routines.
+Brightness and motion blur run a faster rewrite that stays within 0.5 and 2 of 255 gray levels of the
+original on test pages. Table 2 of the paper shows one setting per type: the radius for the blurs, the
+intensity for ink bleed, the transparency for shadow lighting and the sparsity for bad photocopy.
 
 Anti-confound rules: every corruption returns the input's exact (H, W, 3) shape
 (hard-asserted), so retriever preprocessing never sees a resolution confound;
@@ -499,10 +684,15 @@ Holm-adjusted p < 0.001 (slopes +0.0012 to +0.2726 per step). Three further OCR 
 (the 175-page panel and the two 25-page financial panels) as a check: Surya 0.17.1,
 PaddleOCR 3.8.0 (document unwarping off) and Tesseract 4.1.1 (`--psm 3`; French and English
 packs, `fra+eng`, on the two French subsets, English elsewhere; unlike the Tesseract retrieval
-pipeline below, which used the English pack only). Severity indices are
+pipeline below, which used the English pack only). With a tolerance of 0.005, all three keep the level
+order on the ViDoRe V1 panel, except Tesseract at one step (contrast, s3 to s4). On the financial panels
+(2,600 rows), docTR's ΔCER never falls for all 12 core types on the slides and for 11 on the annual
+reports (brightness dips slightly at s4). Severity indices are
 **within-type ordinal, not cross-type cardinal**: at a fixed nominal level the type
 means span ≈136–265× in ΔCER, and 31 of 156 ordered type pairs invert the s1/s4
-ordering. Cross-type comparison goes through the band table (or mCE normalization),
+ordering. That covers all 13 types. For the ten that the paper compares, the span is about 20–180× and
+15 of 90 pairs invert; it leaves out dim_scan, and rotation and perspective, whose ΔCER also counts words
+read out of order. Cross-type comparison goes through the band table (or mCE normalization),
 never through equal indices:
 
 | Severity | min ΔCER (type) | median | max ΔCER (type) | max/min |
@@ -551,19 +741,27 @@ two French subsets, disclosed as a limitation) and Surya OCR 0.17.1 run in an is
 environment (its GPL-3.0 code and OpenRAIL-M weights are never vendored).
 
 *Sources:* `configs/taxonomy.yaml`; `docs/calibration/CALIBRATION_REPORT.md` §1–§8;
-`pyproject.toml`; `NOTICE`; the Degradis paper.
+`pyproject.toml`; `NOTICE`; the paper.
 
 ---
 
-## 5. Uses
+## Uses (5.1 to 5.6)
 
 **5.1 Has the dataset been used for any tasks already?**
-Yes: the Degradis paper evaluates the 15 systems in
-2.2 on the full grid and tests the
-hypotheses H1 (multi- vs single-vector at matched backbone), H2 (the OCR-vs-visual gap
-on matched cells, and how it grows with held-out ΔCER) and H3 (targeted vs background
-corruption, composed at zero GPU cost from the persisted matrices). On the financial and
-look-alike pages it tests four more, H4–H7. A controlled
+Yes. The paper evaluates the 15 systems in 2.2 and reports six hypotheses: H1 (multi- vs single-vector
+at matched backbone) on ViDoRe V1; H2 (OCR pipelines vs visual retrievers on matched cells), which is
+observed and not tested; and H3–H6 on the financial and look-alike pages. The scripts and result files
+use an earlier numbering:
+
+| Paper | H1 | H2 | H3 | H4 | H5 | H6 |
+|---|---|---|---|---|---|---|
+| Scripts and result files | H1 | H2 | H4 (`DH1`) | H5 (`DH2`) | H6 (`C1`) | H7 (`C2`) |
+
+Their H3 is one more test, which the paper does not report: damage to the answering page costs more than
+damage to the other pages (a difference of −2.569 nDCG@5 points, Holm p = 0.0004), computed from the
+persisted matrices at zero GPU cost.
+
+A controlled
 template-collapse pilot (20 synthetic template families × 8 siblings, 160 pages;
 `docs/paper/template_collapse_pilot.json`) accompanies the release but is never pooled
 into any core aggregate.
@@ -573,23 +771,43 @@ No. Citation metadata (`CITATION.cff`) ships with the
 code repository.
 
 **5.3 What other tasks could the dataset be used for?**
+**Which set to use.** For comparing retrievers, use the **hard set**; it sets the main ranking of the
+leaderboard, by mean nDCG@5 under seven heavy conditions: s4 of the seven types whose ΔCER there is above 0.1
+(defocus blur, motion blur, ink bleed, rotation, perspective, pixelate and resolution loss).
+
+| Set | Use it to | Clean nDCG@5 of the 12 visual systems |
+|---|---|---|
+| **Hard set** (main): 2,942 pages of annual reports (six FY2024 10-K filings) and 2,280 earnings slides (65 quarterly decks), equal weight | compare new retrievers; there is still room to improve | 0.43–0.68 on the reports, 0.57–0.90 on the slides |
+| ViDoRe V1: ten subsets, 6,729 pages | compare with published results; current retrievers find most of its pages easy | 0.79–0.91 |
+| Look-alike pages: 1,600 | test whether a retriever reads printed values (3.9) | within-family accuracy 0.125–0.994, chance 0.125 |
+
+On the hard set, the strongest defocus blur leaves the ten full-grid systems 10% of their nDCG@5
+(R = 0.097), against 55% on ViDoRe V1 (R = 0.554).
+
 Without any GPU: per-type severity ladders on identical pages; band-calibrated
-cross-type comparison; gold/background/full/mixed-ρ recomposition (H3-style) from the
+cross-type comparison; gold/background/full/mixed-ρ recomposition from the
 shipped matrices; engine-isolated OCR contrasts at matched cells; held-out-CER
 legibility and fragility-covariate regressions on the calibration table; recomputing
 any league table bit-exactly from the frozen store. With a GPU: scoring a new
 retriever on any condition through the harness (wrapper stub + clean-sanity gate), and
-the v1.1 experiments in §7.
+the experiments planned in 7.7.
 
 **5.4 Is there anything about the composition or collection that might impact future uses?**
 - Severities are ordinal within a type; never treat equal indices as equal difficulty
   across types (use the band table or mCE normalization).
 - Corruptions are single-page, synthetic, parametric and non-adversarial; real
   pipelines compose degradations. A check on two public real-capture datasets
-  (Real5-OmniDocBench and PureDocBench; English, Latin script) found that the synthetic
-  results predict most of the real retrieval loss, but it does not cover every kind of
-  real damage; its files ship in a later release.
-- The corpus skews English (8/10 subsets) and the evaluated retrievers concentrate on
+  (Real5-OmniDocBench and PureDocBench; English, Latin script) found that real
+  captures follow the same trend as the synthetic pages, but it does not cover every kind of
+  real damage: the losses it measures are small on average (1–4%), and Real5-OmniDocBench's makers retook
+  captures that were unreadable. Its queries, labels and scores are in `realcapture/` (2.2).
+- The predicted losses do not depend on which queries are used: no gap between observed and predicted R moves by more
+  than 0.007 on Real5-OmniDocBench (0.005 without the BM25 test, as in the paper). The order of the systems does, so
+  read the leaderboard, which uses synthetic damage, with this in mind. The rank agreement (Spearman) between synthetic
+  and real damage is 0.88 [0.61, 0.95] with our 718 queries, 0.72 [0.49, 0.86] with the 119 that only the BM25 test
+  removed added back, 0.37 [0.24, 0.79] on the 371 that repeat at most three words in a row from their page, and
+  0.44 [0.19, 0.86] on PureDocBench. The first eight of the 12 systems lie within 0.008 of each other in mean R.
+- The corpus skews English (8/10 ViDoRe V1 subsets), the hard set is financial only, and the evaluated retrievers concentrate on
   Qwen-VL backbones; the calibration engine and the Tesseract pack are script-biased
   (English; Latin script) and the panel covers 7/10 subsets. Mitigations used in the
   paper: per-subset bands, macro-averaging, matched-backbone contrasts.
@@ -610,12 +828,27 @@ the v1.1 experiments in §7.
 - Using arxivqa-derived images as a "CC-BY-SA shard".
 - Reporting `dim_scan` inside the 12-type core aggregates.
 
-*Sources:* the Degradis paper;
+**5.6 Which details stand behind the paper's findings?**
+The paper gives the main numbers. These are the details it leaves out. Its hypothesis tests are H1 and H3 to
+H6; everything else it reports is exploratory, with Benjamini–Hochberg correction.
+
+| Section of the paper | Details |
+|---|---|
+| 3, Calibration | With docTR's page-straightening setting, rotation adds a ΔCER of only 0.03–0.04 at s1–s3. Pixelate at s4 adds 0.17 on the annual reports, against 0.69 on the slides and 0.15 on ViDoRe V1. |
+| 5.1, loss and OCR error | r = −0.574 covers 4,800 results on ViDoRe V1 and r = −0.776 covers 960 on the hard set, each with the ΔCER of its own subset. SSIM follows ΔCER too. With ΔCER held fixed, the partial correlation of SSIM is −0.249 on ViDoRe V1 (−0.06 without rotation and perspective, which change the pixels most but cost little) and −0.381 on the hard set. With SSIM held fixed, that of ΔCER is −0.572 on ViDoRe V1. |
+| 5.1, stability | r lies between −0.423 (without blur) and −0.703 (without the geometric types) when one damage family is left out on ViDoRe V1. Without rotation and perspective, SSIM reaches +0.503, still less than ΔCER (−0.703). With each of the 48 conditions as one cluster, the 95% interval is [−1.00, −0.15] on ViDoRe V1 and stays below −0.46 on the hard set. |
+| 5.2, H3 | ΔCER at s4 on the annual reports and on ViDoRe V1: defocus blur 0.797 and 0.788, motion blur 0.815 and 0.859, ink bleed 0.644 and 0.720. Defocus blur at s4 costs 96.4% on the slides. The difference in R is −0.457. H3 tests defocus blur only; motion blur and ink bleed are exploratory. |
+| 5.2, H4 | The differences in R are −0.163 [−0.225, −0.102] at defocus s3 and −0.140 [−0.215, −0.064] at motion blur s4. The table group has a table label and no chart label (157 queries), the text group only a text label (132); the 20 queries with a chart label are in neither. When a query counts under every label it has (173 and 291), the differences are −0.070 and −0.066. |
+| 5.3, H6 | 4 of the 8 multi-vector systems go in the predicted direction. The rank correlations with the real slide families leave out the one query that our hand check found wrong (3.4). |
+| 5.3, two newer models | `nvidia/Nemotron-3.5-Embed-8B-BF16` and `UCSC-VLAA/OpenEmbed-9B` were run after the study. They enter no average over the ten systems and no hypothesis test. Each first matched its published nDCG@10 on the clean annual reports (0.662 against 0.661, and 0.643 against 0.642). Look-alike accuracy: Nemotron 0.263 [0.246, 0.280] with pages at 1,540 pixels and 0.234 [0.218, 0.251] at its default of 1,120; OpenEmbed 0.144 [0.139, 0.148]. |
+| 5.4, H2 | Tesseract→BM25 loses 11.3 points without the two French subsets, which it read with its English pack. The swap of the engine compares the 49 (subset, condition) pairs that both engines ran, 48 of them in English. On arxivqa, BM25 starts near the floor. We did not rerun the engines of the two earlier studies, and other differences between the studies are uncontrolled. |
+
+*Sources:* the paper;
 `docs/calibration/CALIBRATION_REPORT.md` §4, §6; `LICENSING.md`.
 
 ---
 
-## 6. Distribution
+## Distribution (6.1 to 6.8)
 
 **6.1 Will the dataset be distributed to third parties?**
 Yes. Release v1.0.0 is public: the dataset on Hugging Face, the code on GitHub and the
@@ -623,8 +856,8 @@ frozen deposit on Zenodo (links at the top of this datasheet). No loader-tier im
 ever redistributed.
 
 **6.2 How will the dataset be distributed?**
-- **Dataset repository** (Hugging Face; `utkarsh-lal/degradis`): the Tier-1 corrupted
-  shards in one repo with per-subset configs, per-subset `manifest.jsonl`, and a
+- **Dataset repository** (Hugging Face; `utkarsh-lal/degradis`): the clean look-alike
+  pages with their queries and the Tier-1 corrupted shards, in one repo with per-subset configs, per-subset `manifest.jsonl`, and a
   multi-license card (`license: [mit, cc-by-4.0]`) carrying, per subset, the provenance
   chain, inherited tag, intended use ("research benchmark for evaluation"), the
   modified-derivative statement (CC-BY-4.0 §3(a)(1)(B) notice for tatdqa; Shift Project
@@ -637,6 +870,10 @@ ever redistributed.
 - **Archival deposit with DOI** (Zenodo, [`10.5281/zenodo.24406003`](https://doi.org/10.5281/zenodo.24406003)): the frozen store, the fp16
   score matrices, the manifests and a code snapshot. Where the archive also holds a copy
   of the Tier-1 shards, its record lists them.
+- **Real-capture check** (code repository, `realcapture/`): queries, relevance labels, identifiers, pixel checksums,
+  preparation records and scores as text files, and the tool that downloads the captures and runs the check. No page
+  image and no capture is included.
+
 Shipped file layout: `<subset>/<corruption>/s<severity>/<image_id>.jpg` plus
 `<subset>/manifest.jsonl`.
 
@@ -654,10 +891,12 @@ It is distributed now: release v1.0.0 is public, and the paper links to it.
 | 2 — loader-only | 4 × syntheticDocQA, docvqa, infovqa, arxivqa | transform only (code, seeds, pinned revisions); pixels regenerate locally from upstream | Page images remain under their upstream terms (web publishers; UCSF Industry Documents Library; arXiv authors); the Degradis code is MIT |
 | 2 — loader-only (v1.1) | vidore_v3_finance_en, realmmrag_finslides | transform only (code, seeds, pinned revisions); no page image is redistributed (the text of 228 FinSlides queries and their answers ships with the real slide families, under CDLA-Permissive-2.0; `NOTICE`) | `cc-by-4.0` on ILLUIN's queries, qrels and labels (the pages are publicly available SEC filings, whose licensing the upstream card says is inherited from their publishers); `cdla-permissive-2.0` (IBM earnings decks) |
 | 3 — eval-only | rvl_cdip, tobacco3482 | IDs + scores only, never images | UCSF Industry Documents Library terms |
+| Real-capture check | Real5-OmniDocBench part (`realcapture/c1/`) | queries, labels, identifiers, checksums, scores; no image | OmniDocBench's terms: research use only, not for commercial use; also subject to the terms of the original documents |
+| Real-capture check | PureDocBench part (`realcapture/c2/`) | queries, labels, identifiers, checksums, scores; no image | CC-BY-4.0 with attribution and a change notice |
 | Code | `docrobust` package | source | MIT (`LICENSE`); vendored `imagecorruptions`/ImageNet-C functions Apache-2.0 with attribution in `NOTICE` |
 | Data artifacts | calibration table/raw rows, band table, frozen store, matrices, canonical numbers | files | CC-BY-4.0 (attribution: cite the Degradis paper or dataset); distributed with the code repository and the DOI deposit |
 
-Qualitative figures in the paper and README use only shiftproject pages (with
+Qualitative figures in the paper and README use only look-alike pages and shiftproject pages (with
 attribution and the synthetic-degradation disclaimer); no tabfquad crop (loader-only
 since 2026-09-25), UCSF, arXiv-figure or web-crawled page appears as a figure in any
 released artifact.
@@ -672,8 +911,7 @@ restrict use of the dataset.
 
 **6.6 Do any export controls or other regulatory restrictions apply?** None known.
 
-**6.7 Gating.** An optional research-use click-through notice may be enabled on the
-corrupted-derivative repository before it goes public.
+**6.7 Gating.** None. Every part of the release opens without a login.
 
 **6.8 Takedown / opt-out policy** (`LICENSING.md` §6; contact utkarsh.lal.official1@gmail.com)
 A request can cover any released item: page images, text rows, queries, answers or
@@ -689,21 +927,20 @@ that serves it, ahead of any re-release:
   holds a copy, the takedown there is a new version without the item, plus a request to
   Zenodo to restrict the old version.
 
-Copies that others downloaded or forked before the takedown are outside the maintainer's
+Copies that others downloaded or forked before the takedown are outside the maintainers'
 control. Then, within ~30 days: (a) a versioned re-release records the removal (version
 bump, changelog entry); (b) affected aggregate scores are re-reported from the cached
 score matrices (which contain scores, not pixels); (c) superseded numbers are
 marked rather than silently mutated. Upstream opt-outs are honored on the same terms.
 
-*Sources:* `LICENSING.md`; `LICENSE`; `NOTICE`; the Degradis
-paper.
+*Sources:* `LICENSING.md`; `LICENSE`; `NOTICE`; the paper.
 
 ---
 
-## 7. Maintenance
+## Maintenance (7.1 to 7.8)
 
 **7.1 Who supports/hosts/maintains the dataset?**
-Utkarsh Lal (utkarsh.lal.official1@gmail.com). Hosting: Hugging Face (dataset
+The authors; contact Utkarsh Lal (utkarsh.lal.official1@gmail.com). Hosting: Hugging Face (dataset
 repository), the code host, and a DOI-minting archive for the frozen deposit.
 
 **7.2 Is there an erratum?**
@@ -729,8 +966,9 @@ DOI versions). The documented bump rules:
 
 Semver mapping for the public line (v1.0.0 is the first public release): **MAJOR** — any change that alters existing corrupted pixels
 or their identity (taxonomy/severity/seed-scheme/encode-policy change, upstream re-pin,
-identifier change); **MINOR** — additive changes that leave every existing cell
-byte-identical (new subsets, conditions, systems, analyses; the v1.1 roadmap) and
+identifier change), or a new generation of the benchmark such as version 2, which leaves
+the pages and scores of version 1 as they are (7.7); **MINOR** — additive changes that leave every existing cell
+byte-identical (new subsets, conditions, systems, analyses) and
 takedown re-releases (composition changes, aggregates re-reported); **PATCH** —
 documentation, card, metadata and tooling fixes with no pixel or score change. Note
 that the Python package carries its own version (`docrobust 0.1.0` today), distinct
@@ -752,23 +990,27 @@ retrievers through the harness wrapper stub; new subsets and corruption types th
 registry/taxonomy entries with a version bump. Contributions are validated with the same instruments the release
 used (code↔config taxonomy test, `verify` CLI, anchor-gated merge, clean-score gate).
 
-**7.7 v1.1 roadmap (items 1–2 scoped, not yet run; item 3 done)**
-1. **Corruption-augmented LoRA recovery**: fine-tuning on corrupted views of the
-   training pool against a mandatory clean-tuning control, scored on a 2×2 grid of
-   seen vs held-out corruption families and in-corpus vs out-of-corpus pages, with
-   adapters restricted to permissively licensed bases. Deferred in full.
-2. **`dim_scan` retrieval evaluation** of the locked compound condition.
-3. **Template-collapse extension to all systems** — done and reported in the paper
-   (Sect. 5.6): all 15 systems, OCR baselines and an element-targeted stratum (table
-   cell, figure, body text) on the 1,600 generated look-alike pages, with the
-   tests H6 and H7 (the pilot covered one layout genre and one single- vs
-   one multi-vector model).
+**7.7 What is planned?**
+Version 2 will add new parts beside the existing ones. The pages and scores of version 1 stay unchanged.
+
+1. **Combined damage.** It starts with `dim_scan`, whose pages can already be made; its retrieval evaluation has not
+   been run.
+2. **Real photographs with blur.** Neither real-capture set has a blur condition.
+3. **Hard pages outside finance.**
+4. **More languages.**
+
+Also scoped, but not run: **corruption-augmented LoRA recovery**, that is, fine-tuning on damaged views of a training
+pool against a clean-tuning control. It is scored on seen and held-out damage families and on pages from inside and
+outside the corpus, with adapters on permissively licensed bases only.
+
+Done since v1.0: the look-alike pages for all 15 systems, with OCR pipelines and three places for the value (table
+cell, figure, body text), reported in Section 5.3 of the paper with the tests H5 and H6. The pilot covered one layout
+genre and one single- and one multi-vector model.
 
 **7.8 Bus factor and the survivable core**
-Degradis has a single maintainer and, at the time of writing, no named co-maintainer.
-The release is therefore designed so that nothing essential depends on the
-maintainer's continued action. The *survivable core* is the set of artifacts from
-which everything else regenerates without any maintainer involvement: the DOI-archived
+The authors maintain the release. It is designed so that nothing essential depends on their
+continued action. The *survivable core* is the set of artifacts from
+which everything else regenerates without the maintainers: the DOI-archived
 frozen store and fp16 score matrices (every published number recomputes bit-exactly
 from them); the per-cell manifests (seed + decoded-pixel checksum) and, for the financial
 and look-alike pages, the per-condition digests in the result rows; the calibration
@@ -776,14 +1018,13 @@ raw rows and table; the deterministic transform — corruption code with pinned
 numerical stack, the frozen seed scheme, and the pinned upstream revisions — which
 regenerates every Tier-1 and loader-tier pixel and lets anyone verify it with the
 `verify` CLI; and the taxonomy configuration whose code↔config test detects drift. The
-one external dependency is upstream availability of the `vidore/*` repositories for
+one external dependency is upstream availability of the pinned repositories (2.10) for
 the loader tier; it is detectable through the pinned SHAs, and the Tier-1 images,
 manifests, matrices and store do not depend on it. Anyone holding the deposit can
 re-verify, re-score and extend the benchmark; a successor maintainer inherits a
 complete, checkable record rather than a running service.
 
-*Sources:* `LICENSING.md`; `configs/taxonomy.yaml`; the Degradis
-paper; Conclusion); `pyproject.toml`.
+*Sources:* `LICENSING.md`; `configs/taxonomy.yaml`; the paper; `pyproject.toml`.
 
 ---
 
@@ -793,10 +1034,12 @@ paper; Conclusion); `pyproject.toml`.
 |---|---|
 | Subset keys, tiers, tags, pinned SHAs, page/query counts | `src/docrobust/data/registry.py` |
 | Tier principles, takedown/opt-out policy, figure rule | `LICENSING.md` |
+| How the look-alike pages are made (3.9) | `docs/v1_1/ws_c/gen_families.py`, `production/config.json`, `production/validation_report.json` |
 | Per-subset card language, LLM-generated-query provenance, audit verdicts | `audit/2026-07-01/AUDIT.md` + `audit/2026-07-01/*.card.md` |
 | Taxonomy, parameters, seed scheme, checksums, encode policy | `configs/taxonomy.yaml`; `src/docrobust/corruptions/` |
 | Calibration protocol, ladders, band table, lock | `docs/calibration/CALIBRATION_REPORT.md`; `docs/calibration/calibration_table.csv` |
 | v1.0 Tier-1 build (2026-07-02: 64,656 images, 23.1 GB, verify PASS; 61,296 redistributed since 2026-09-25) and manifest schema | `src/docrobust/data/build.py`; the manifests in the dataset repository |
 | Frozen store, system roster, merge facts | `docs/paper/canonical_numbers.json` (provenance); `results/merged_v2/merge_report.json` |
 | Environment pins, test/verify protocol, defect history | `docs/ENVIRONMENTS.md`; `docs/RESULTS_PROVENANCE.md`; `pyproject.toml` |
-| Language split, compute, limitations, roadmap, maintenance sentence | the Degradis paper |
+| Language split, compute, limitations, maintenance | the paper |
+| Plans for version 2 | the paper; `README.md` |
