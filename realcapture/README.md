@@ -127,7 +127,7 @@ block.
 | `c1/files.jsonl`, `c2/files.jsonl` | Every upstream file the check needs, with its SHA-256 and size. |
 | `c1/pages.jsonl`, `c2/pages.jsonl` | The pool pages in column order, their eligibility and their clean pixel checksums. |
 | `c1/captures.jsonl`, `c2/captures.jsonl` | One row per capture: condition, preparation record, expected geometry, pixel checksum. |
-| `c1/queries.jsonl`, `c2/queries.jsonl` | The released queries (primary and second-judge sets). |
+| `c1/queries.jsonl`, `c2/queries.jsonl` | The released queries: the primary set, plus 4 C1 and 28 C2 queries that pass only when Phi-3.5's final verdict counts and not its four checks. The scores use the primary set only. |
 | `c1/qrels.jsonl`, `c2/qrels.jsonl` | The one relevant page of each query. |
 | `c1/scores.jsonl`, `c2/scores.jsonl` | Exact compact scores of the 12 reference systems: the answering page's clean, fresh and capture scores, and every other page scoring at least the fifth-best other page. |
 | `c1/reference.json`, `c2/reference.json` | Each reference system's R per condition, mean R and run settings, and the ten-system mean. |
