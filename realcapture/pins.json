@@ -1,0 +1,114 @@
+{
+ "schema": "degradis.realcapture.pins.v1",
+ "protocol": "degradis-realcapture-1",
+ "sources": {
+  "real5": {
+   "repo_id": "PaddlePaddle/Real5-OmniDocBench",
+   "repo_type": "dataset",
+   "revision": "b3ca1d3c17c1c9fce8fb99d30e4d401887ee9e8f",
+   "card_license": "apache-2.0"
+  },
+  "omnidocbench": {
+   "repo_id": "opendatalab/OmniDocBench",
+   "repo_type": "dataset",
+   "revision": "91fe284bbfacfa687959ae3eb00846ca852aa907",
+   "card_license": null
+  },
+  "puredocbench": {
+   "repo_id": "zhihengli-casia/puredocbench",
+   "repo_type": "dataset",
+   "revision": "d56779469315a6489ab656dbd17595f094480f5c",
+   "card_license": "cc-by-4.0",
+   "archive": {
+    "root": "puredocbench-v1.0",
+    "sha256": "598815f9b93c63858dc7a435cd8c5cd52921196541070d4011f05164a931b524",
+    "bytes": 37607116800,
+    "parts": [
+     {
+      "name": "pdb_full.tar.part-000",
+      "sha256": "9ebd7bec847c232c5d1aca391f24954683f5f82f8a7ca27056529370b9772a2f",
+      "bytes": 4089446400
+     },
+     {
+      "name": "pdb_full.tar.part-001",
+      "sha256": "f9f3db9c5c46ea5903f0c514ce786e91210e5218f449e3d9e5afe37b796184e2",
+      "bytes": 4089446400
+     },
+     {
+      "name": "pdb_full.tar.part-002",
+      "sha256": "7c6d0c8e08811c088dc0acd4d59a3389a5a3de2ef0a81eba7c58f40f989a8b90",
+      "bytes": 4089446400
+     },
+     {
+      "name": "pdb_full.tar.part-003",
+      "sha256": "31778157b2aa21734712810bfd56460e97ae3d9c5b93adb7fc3752622345138e",
+      "bytes": 4089446400
+     },
+     {
+      "name": "pdb_full.tar.part-004",
+      "sha256": "faa6b856e871746ff88d1904702124cf8832954e6e2b8d9c38603d04ca093da7",
+      "bytes": 4089446400
+     },
+     {
+      "name": "pdb_full.tar.part-005",
+      "sha256": "97b1723189eff6475ed36d53e195acd8d63392761682c3025320adda8ca352e3",
+      "bytes": 4089446400
+     },
+     {
+      "name": "pdb_full.tar.part-006",
+      "sha256": "5ccdde19c0094cd02b3c318857651a7f658833190f746afe95db809f3ab67d23",
+      "bytes": 4089446400
+     },
+     {
+      "name": "pdb_full.tar.part-007",
+      "sha256": "179849c360dd90a763c35c5cc85d28a2d3f964899b8f33e0fab6b564b70c5551",
+      "bytes": 4089446400
+     },
+     {
+      "name": "pdb_full.tar.part-008",
+      "sha256": "89643737968651246b88e79560e71cdaaebf8280131c466c410580ca63893bbe",
+      "bytes": 4089446400
+     },
+     {
+      "name": "pdb_full.tar.part-009",
+      "sha256": "2db230331214356efbdb4be97e3e15528ed92c17259e1dd063dbfb126c5aa84d",
+      "bytes": 802099200
+     }
+    ]
+   }
+  }
+ },
+ "pixel_stack": {
+  "python": "3.12",
+  "numpy": "2.4.6",
+  "pillow": "12.3.0",
+  "opencv": "4.13.0.92",
+  "opencv_package": "opencv-python-headless",
+  "checksums_made_on": "Linux x86-64 machines with AVX-512 CPUs"
+ },
+ "counts": {
+  "C1": {
+   "pool": 1355,
+   "eligible": 621,
+   "captures": 3105,
+   "queries": 718
+  },
+  "C2": {
+   "pool": 446,
+   "eligible": 441,
+   "captures": 441,
+   "queries": 648
+  }
+ },
+ "check_sets": {
+  "smoke": {
+   "files": 52,
+   "bytes": 29030740,
+   "rule": "C1 only. Candidates are eligible pages with at least one released primary query. Take the 3 with the smallest total capture bytes, then the candidate with the smallest total capture bytes among those with a quarter-turned capture (rot_k 1 or 3); these 4 gold pages bring their 20 captures. Add the 28 smallest other pool pages by file size as distractors (ties by page id). files and bytes count these 52 images; the smoke fetch also takes OmniDocBench.json for the text rebuild."
+  },
+  "pixel_sample": {
+   "captures": 72,
+   "rule": "C1 only. The smallest Real5 capture by file size (ties by capture id) in each non-empty stratum of condition x rot_k x sheet crop (applied, not applied, none) x aspect box null x interpolation x raw file type."
+  }
+ }
+}

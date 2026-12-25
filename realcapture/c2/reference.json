@@ -1,0 +1,833 @@
+{
+ "schema": "degradis.realcapture.reference.v1",
+ "protocol": "degradis-realcapture-1",
+ "component": "C2",
+ "collection": "PureDocBench",
+ "license": "CC-BY-4.0 (PureDocBench; attribution and change notice in c2/NOTICE.md)",
+ "data_version": "6d0e51a3c835d524",
+ "query_set": "primary",
+ "mode": "paired",
+ "conditions": [
+  "phone_of_print",
+  "phone_of_photocopy",
+  "phone_of_monitor",
+  "screenshot_compressed"
+ ],
+ "mean_conditions": [
+  "phone_of_print",
+  "phone_of_photocopy",
+  "phone_of_monitor"
+ ],
+ "reported_only": [
+  "screenshot_compressed"
+ ],
+ "systems": [
+  {
+   "row": "colmodernvbert",
+   "model_id": "ModernVBERT/colmodernvbert",
+   "leaderboard_folder": "colmodernvbert",
+   "scoring": "maxsim",
+   "in_fleet_mean": true,
+   "per_condition": {
+    "phone_of_print": {
+     "R": 0.8848888480751825,
+     "R_direct": 0.8863427470271087,
+     "clean_mean_ndcg5": 0.9579466704491325,
+     "n_pages": 239,
+     "n_queries": 359
+    },
+    "phone_of_photocopy": {
+     "R": 0.8516020218067183,
+     "R_direct": 0.850662194063901,
+     "clean_mean_ndcg5": 0.9834914600952389,
+     "n_pages": 49,
+     "n_queries": 75
+    },
+    "phone_of_monitor": {
+     "R": 0.7912236196432498,
+     "R_direct": 0.7958233449605878,
+     "clean_mean_ndcg5": 0.9855887342481205,
+     "n_pages": 66,
+     "n_queries": 95
+    },
+    "screenshot_compressed": {
+     "R": 0.9366409554142328,
+     "R_direct": 0.9366409554142328,
+     "clean_mean_ndcg5": 0.9756004622851528,
+     "n_pages": 58,
+     "n_queries": 91
+    }
+   },
+   "mean_R": 0.8425714965083836,
+   "runs": [
+    {
+     "pass": "pool",
+     "device": "cuda",
+     "page_batch": 16,
+     "query_batch": 16,
+     "chunk_items": 16,
+     "revision": "810a3ed07222eed11376ec516a5744394c7e0a0b",
+     "torch": "2.12.1+cu126",
+     "transformers": "5.12.1",
+     "colpali_engine": "0.3.17"
+    },
+    {
+     "pass": "capture",
+     "device": "cuda",
+     "page_batch": 16,
+     "query_batch": 16,
+     "chunk_items": 16,
+     "revision": "810a3ed07222eed11376ec516a5744394c7e0a0b",
+     "torch": "2.12.1+cu126",
+     "transformers": "5.12.1",
+     "colpali_engine": "0.3.17"
+    }
+   ]
+  },
+  {
+   "row": "colpali-v1.3",
+   "model_id": "vidore/colpali-v1.3",
+   "leaderboard_folder": "colpali-v1.3",
+   "scoring": "maxsim",
+   "in_fleet_mean": true,
+   "per_condition": {
+    "phone_of_print": {
+     "R": 0.9599164976858985,
+     "R_direct": 0.9599164976858985,
+     "clean_mean_ndcg5": 0.9093718304383813,
+     "n_pages": 239,
+     "n_queries": 359
+    },
+    "phone_of_photocopy": {
+     "R": 0.9528903217931188,
+     "R_direct": 0.9528903217931188,
+     "clean_mean_ndcg5": 0.8940208934082143,
+     "n_pages": 49,
+     "n_queries": 75
+    },
+    "phone_of_monitor": {
+     "R": 0.8989588198548388,
+     "R_direct": 0.8989588198548388,
+     "clean_mean_ndcg5": 0.957664364069948,
+     "n_pages": 66,
+     "n_queries": 95
+    },
+    "screenshot_compressed": {
+     "R": 0.9983615465314917,
+     "R_direct": 0.9983615465314917,
+     "clean_mean_ndcg5": 0.8781381518848391,
+     "n_pages": 58,
+     "n_queries": 91
+    }
+   },
+   "mean_R": 0.9372552131112855,
+   "runs": [
+    {
+     "pass": "pool",
+     "device": "cuda",
+     "page_batch": 8,
+     "query_batch": 16,
+     "chunk_items": 8,
+     "revision": "1b5c8929330df1a66de441a9b5409a878f0de5b0",
+     "torch": "2.12.1+cu126",
+     "transformers": "5.12.1",
+     "colpali_engine": "0.3.17"
+    },
+    {
+     "pass": "pool",
+     "device": "cuda",
+     "page_batch": 4,
+     "query_batch": 16,
+     "chunk_items": 8,
+     "revision": "1b5c8929330df1a66de441a9b5409a878f0de5b0",
+     "torch": "2.12.1+cu126",
+     "transformers": "5.12.1",
+     "colpali_engine": "0.3.17"
+    },
+    {
+     "pass": "capture",
+     "device": "cuda",
+     "page_batch": 8,
+     "query_batch": 16,
+     "chunk_items": 8,
+     "revision": "1b5c8929330df1a66de441a9b5409a878f0de5b0",
+     "torch": "2.12.1+cu126",
+     "transformers": "5.12.1",
+     "colpali_engine": "0.3.17"
+    },
+    {
+     "pass": "capture",
+     "device": "cuda",
+     "page_batch": 4,
+     "query_batch": 16,
+     "chunk_items": 8,
+     "revision": "1b5c8929330df1a66de441a9b5409a878f0de5b0",
+     "torch": "2.12.1+cu126",
+     "transformers": "5.12.1",
+     "colpali_engine": "0.3.17"
+    }
+   ]
+  },
+  {
+   "row": "colqwen2.5",
+   "model_id": "vidore/colqwen2.5-v0.2",
+   "leaderboard_folder": "colqwen2.5",
+   "scoring": "maxsim",
+   "in_fleet_mean": true,
+   "per_condition": {
+    "phone_of_print": {
+     "R": 0.9524213907762679,
+     "R_direct": 0.9526197579124579,
+     "clean_mean_ndcg5": 0.9734551461180035,
+     "n_pages": 239,
+     "n_queries": 359
+    },
+    "phone_of_photocopy": {
+     "R": 1.0016915493560625,
+     "R_direct": 1.0016915493560625,
+     "clean_mean_ndcg5": 0.9852371901428584,
+     "n_pages": 49,
+     "n_queries": 75
+    },
+    "phone_of_monitor": {
+     "R": 0.9326956813907014,
+     "R_direct": 0.9326956813907014,
+     "clean_mean_ndcg5": 0.9961150500375943,
+     "n_pages": 66,
+     "n_queries": 95
+    },
+    "screenshot_compressed": {
+     "R": 0.9918103530622037,
+     "R_direct": 0.9918103530622037,
+     "clean_mean_ndcg5": 0.9904497775117742,
+     "n_pages": 58,
+     "n_queries": 91
+    }
+   },
+   "mean_R": 0.9622695405076773,
+   "runs": [
+    {
+     "pass": "pool",
+     "device": "cuda",
+     "page_batch": 8,
+     "query_batch": 16,
+     "chunk_items": 8,
+     "revision": "6f6fcdfd1a114dfe365f529701b33d66b9349014",
+     "torch": "2.12.1+cu126",
+     "transformers": "5.12.1",
+     "colpali_engine": "0.3.17"
+    },
+    {
+     "pass": "capture",
+     "device": "cuda",
+     "page_batch": 8,
+     "query_batch": 16,
+     "chunk_items": 8,
+     "revision": "6f6fcdfd1a114dfe365f529701b33d66b9349014",
+     "torch": "2.12.1+cu126",
+     "transformers": "5.12.1",
+     "colpali_engine": "0.3.17"
+    }
+   ]
+  },
+  {
+   "row": "colqwen2",
+   "model_id": "vidore/colqwen2-v1.0",
+   "leaderboard_folder": "colqwen2",
+   "scoring": "maxsim",
+   "in_fleet_mean": true,
+   "per_condition": {
+    "phone_of_print": {
+     "R": 0.9776980743194424,
+     "R_direct": 0.9776980743194424,
+     "clean_mean_ndcg5": 0.9701993883159687,
+     "n_pages": 239,
+     "n_queries": 359
+    },
+    "phone_of_photocopy": {
+     "R": 0.9913880188434209,
+     "R_direct": 0.9913880188434209,
+     "clean_mean_ndcg5": 0.9768247934285722,
+     "n_pages": 49,
+     "n_queries": 75
+    },
+    "phone_of_monitor": {
+     "R": 0.9469562766304106,
+     "R_direct": 0.9469562766304106,
+     "clean_mean_ndcg5": 0.9922301000751884,
+     "n_pages": 66,
+     "n_queries": 95
+    },
+    "screenshot_compressed": {
+     "R": 1.0,
+     "R_direct": 1.0,
+     "clean_mean_ndcg5": 0.9733998777192401,
+     "n_pages": 58,
+     "n_queries": 91
+    }
+   },
+   "mean_R": 0.9720141232644246,
+   "runs": [
+    {
+     "pass": "pool",
+     "device": "cuda",
+     "page_batch": 8,
+     "query_batch": 16,
+     "chunk_items": 8,
+     "revision": "83a0134c8f274b3688d8dbde26de8a5b109ad8b4",
+     "torch": "2.12.1+cu126",
+     "transformers": "5.12.1",
+     "colpali_engine": "0.3.17"
+    },
+    {
+     "pass": "capture",
+     "device": "cuda",
+     "page_batch": 8,
+     "query_batch": 16,
+     "chunk_items": 8,
+     "revision": "83a0134c8f274b3688d8dbde26de8a5b109ad8b4",
+     "torch": "2.12.1+cu126",
+     "transformers": "5.12.1",
+     "colpali_engine": "0.3.17"
+    }
+   ]
+  },
+  {
+   "row": "dse",
+   "model_id": "MrLight/dse-qwen2-2b-mrl-v1",
+   "leaderboard_folder": "dse-qwen2-2b",
+   "scoring": "dot",
+   "in_fleet_mean": true,
+   "per_condition": {
+    "phone_of_print": {
+     "R": 0.9642803097077713,
+     "R_direct": 0.9647285060206098,
+     "clean_mean_ndcg5": 0.9755657414674884,
+     "n_pages": 239,
+     "n_queries": 359
+    },
+    "phone_of_photocopy": {
+     "R": 0.9913726004072765,
+     "R_direct": 0.9913726004072765,
+     "clean_mean_ndcg5": 0.9750790633809526,
+     "n_pages": 49,
+     "n_queries": 75
+    },
+    "phone_of_monitor": {
+     "R": 0.9570177202120841,
+     "R_direct": 0.9570177202120841,
+     "clean_mean_ndcg5": 0.9795958559120511,
+     "n_pages": 66,
+     "n_queries": 95
+    },
+    "screenshot_compressed": {
+     "R": 0.9708522540092002,
+     "R_direct": 0.9756236664355009,
+     "clean_mean_ndcg5": 0.9918885660125595,
+     "n_pages": 58,
+     "n_queries": 91
+    }
+   },
+   "mean_R": 0.9708902101090441,
+   "runs": [
+    {
+     "pass": "pool",
+     "device": "cuda",
+     "page_batch": 8,
+     "query_batch": 16,
+     "chunk_items": 8,
+     "revision": "3fde4464ea72da2a863ed8fa51f0f1b8045f0426",
+     "torch": "2.12.1+cu126",
+     "transformers": "5.12.1",
+     "colpali_engine": "0.3.17"
+    },
+    {
+     "pass": "capture",
+     "device": "cuda",
+     "page_batch": 8,
+     "query_batch": 16,
+     "chunk_items": 8,
+     "revision": "3fde4464ea72da2a863ed8fa51f0f1b8045f0426",
+     "torch": "2.12.1+cu126",
+     "transformers": "5.12.1",
+     "colpali_engine": "0.3.17"
+    }
+   ]
+  },
+  {
+   "row": "gme",
+   "model_id": "Alibaba-NLP/gme-Qwen2-VL-2B-Instruct",
+   "leaderboard_folder": "gme-qwen2-vl-2b",
+   "scoring": "dot",
+   "in_fleet_mean": true,
+   "per_condition": {
+    "phone_of_print": {
+     "R": 0.969403805012875,
+     "R_direct": 0.969403805012875,
+     "clean_mean_ndcg5": 0.9670986997567337,
+     "n_pages": 239,
+     "n_queries": 359
+    },
+    "phone_of_photocopy": {
+     "R": 0.9831317669852621,
+     "R_direct": 0.9831317669852621,
+     "clean_mean_ndcg5": 0.948728650238097,
+     "n_pages": 49,
+     "n_queries": 75
+    },
+    "phone_of_monitor": {
+     "R": 0.956382335842998,
+     "R_direct": 0.956382335842998,
+     "clean_mean_ndcg5": 0.9791970422556403,
+     "n_pages": 66,
+     "n_queries": 95
+    },
+    "screenshot_compressed": {
+     "R": 0.9986948450477866,
+     "R_direct": 0.9986948450477866,
+     "clean_mean_ndcg5": 0.9526652314858934,
+     "n_pages": 58,
+     "n_queries": 91
+    }
+   },
+   "mean_R": 0.9696393026137117,
+   "runs": [
+    {
+     "pass": "pool",
+     "device": "cuda",
+     "page_batch": 8,
+     "query_batch": 16,
+     "chunk_items": 8,
+     "revision": "9cfa6413f704a7c1cf5064d240748e10c876b286",
+     "torch": "2.12.1+cu126",
+     "transformers": "5.12.1",
+     "colpali_engine": "0.3.17"
+    },
+    {
+     "pass": "capture",
+     "device": "cuda",
+     "page_batch": 8,
+     "query_batch": 16,
+     "chunk_items": 8,
+     "revision": "9cfa6413f704a7c1cf5064d240748e10c876b286",
+     "torch": "2.12.1+cu126",
+     "transformers": "5.12.1",
+     "colpali_engine": "0.3.17"
+    }
+   ]
+  },
+  {
+   "row": "jina-v4-multi",
+   "model_id": "jinaai/jina-embeddings-v4#multi",
+   "leaderboard_folder": "jina-v4-multi",
+   "scoring": "maxsim",
+   "in_fleet_mean": true,
+   "per_condition": {
+    "phone_of_print": {
+     "R": 0.9647438606664047,
+     "R_direct": 0.9658582713039723,
+     "clean_mean_ndcg5": 0.9875973204138486,
+     "n_pages": 239,
+     "n_queries": 359
+    },
+    "phone_of_photocopy": {
+     "R": 0.988412396714286,
+     "R_direct": 0.988412396714286,
+     "clean_mean_ndcg5": 1.0,
+     "n_pages": 49,
+     "n_queries": 75
+    },
+    "phone_of_monitor": {
+     "R": 0.9582116794279455,
+     "R_direct": 0.9582116794279455,
+     "clean_mean_ndcg5": 0.9901221717015247,
+     "n_pages": 66,
+     "n_queries": 95
+    },
+    "screenshot_compressed": {
+     "R": 0.9903970138516183,
+     "R_direct": 0.9903970138516183,
+     "clean_mean_ndcg5": 0.9945054945054945,
+     "n_pages": 58,
+     "n_queries": 91
+    }
+   },
+   "mean_R": 0.970455978936212,
+   "runs": [
+    {
+     "pass": "pool",
+     "device": "cuda",
+     "page_batch": 8,
+     "query_batch": 16,
+     "chunk_items": 8,
+     "revision": "853c867b65b749f3c3c72a06868140d842e04f06",
+     "torch": "2.12.1+cu126",
+     "transformers": "4.57.3",
+     "colpali_engine": null
+    },
+    {
+     "pass": "capture",
+     "device": "cuda",
+     "page_batch": 8,
+     "query_batch": 16,
+     "chunk_items": 8,
+     "revision": "853c867b65b749f3c3c72a06868140d842e04f06",
+     "torch": "2.12.1+cu126",
+     "transformers": "4.57.3",
+     "colpali_engine": null
+    }
+   ]
+  },
+  {
+   "row": "jina-v4-single",
+   "model_id": "jinaai/jina-embeddings-v4#single",
+   "leaderboard_folder": "jina-v4-single",
+   "scoring": "dot",
+   "in_fleet_mean": true,
+   "per_condition": {
+    "phone_of_print": {
+     "R": 0.9669673062729853,
+     "R_direct": 0.9688939957749136,
+     "clean_mean_ndcg5": 0.9669436305139341,
+     "n_pages": 239,
+     "n_queries": 359
+    },
+    "phone_of_photocopy": {
+     "R": 0.9983028447319203,
+     "R_direct": 0.9983028447319203,
+     "clean_mean_ndcg5": 0.9819828308583661,
+     "n_pages": 49,
+     "n_queries": 75
+    },
+    "phone_of_monitor": {
+     "R": 0.9500127149659273,
+     "R_direct": 0.9500127149659273,
+     "clean_mean_ndcg5": 0.9726803722951636,
+     "n_pages": 66,
+     "n_queries": 95
+    },
+    "screenshot_compressed": {
+     "R": 0.9907588550187538,
+     "R_direct": 0.9907588550187538,
+     "clean_mean_ndcg5": 0.9721565019745648,
+     "n_pages": 58,
+     "n_queries": 91
+    }
+   },
+   "mean_R": 0.9717609553236111,
+   "runs": [
+    {
+     "pass": "pool",
+     "device": "cuda",
+     "page_batch": 8,
+     "query_batch": 16,
+     "chunk_items": 8,
+     "revision": "853c867b65b749f3c3c72a06868140d842e04f06",
+     "torch": "2.12.1+cu126",
+     "transformers": "4.57.3",
+     "colpali_engine": null
+    },
+    {
+     "pass": "capture",
+     "device": "cuda",
+     "page_batch": 8,
+     "query_batch": 16,
+     "chunk_items": 8,
+     "revision": "853c867b65b749f3c3c72a06868140d842e04f06",
+     "torch": "2.12.1+cu126",
+     "transformers": "4.57.3",
+     "colpali_engine": null
+    }
+   ]
+  },
+  {
+   "row": "nemotron_colembed_3b_v2",
+   "model_id": "nvidia/llama-nemotron-colembed-vl-3b-v2",
+   "leaderboard_folder": "nemotron-colembed-v2",
+   "scoring": "maxsim",
+   "in_fleet_mean": false,
+   "per_condition": {
+    "phone_of_print": {
+     "R": 0.970257811399543,
+     "R_direct": 0.970257811399543,
+     "clean_mean_ndcg5": 0.9989719491742937,
+     "n_pages": 239,
+     "n_queries": 359
+    },
+    "phone_of_photocopy": {
+     "R": 0.9866666666666667,
+     "R_direct": 0.9866666666666667,
+     "clean_mean_ndcg5": 1.0,
+     "n_pages": 49,
+     "n_queries": 75
+    },
+    "phone_of_monitor": {
+     "R": 0.9478141692022342,
+     "R_direct": 0.9478141692022342,
+     "clean_mean_ndcg5": 0.9961150500375943,
+     "n_pages": 66,
+     "n_queries": 95
+    },
+    "screenshot_compressed": {
+     "R": 0.9904497775117742,
+     "R_direct": 0.9904497775117742,
+     "clean_mean_ndcg5": 1.0,
+     "n_pages": 58,
+     "n_queries": 91
+    }
+   },
+   "mean_R": 0.9682462157561479,
+   "runs": [
+    {
+     "pass": "pool",
+     "device": "cuda",
+     "page_batch": 8,
+     "query_batch": 16,
+     "chunk_items": 8,
+     "revision": "9907f8fdf1eae6802c5b9ee4287ef9009acfdae9",
+     "torch": "2.12.1+cu126",
+     "transformers": "5.12.1",
+     "colpali_engine": "0.3.17"
+    },
+    {
+     "pass": "capture",
+     "device": "cuda",
+     "page_batch": 8,
+     "query_batch": 16,
+     "chunk_items": 8,
+     "revision": "9907f8fdf1eae6802c5b9ee4287ef9009acfdae9",
+     "torch": "2.12.1+cu126",
+     "transformers": "5.12.1",
+     "colpali_engine": "0.3.17"
+    }
+   ]
+  },
+  {
+   "row": "ops-colqwen3",
+   "model_id": "OpenSearch-AI/Ops-Colqwen3-4B",
+   "leaderboard_folder": "ops-colqwen3-4b",
+   "scoring": "maxsim",
+   "in_fleet_mean": true,
+   "per_condition": {
+    "phone_of_print": {
+     "R": 0.969056707173637,
+     "R_direct": 0.969056707173637,
+     "clean_mean_ndcg5": 0.9948597458714687,
+     "n_pages": 239,
+     "n_queries": 359
+    },
+    "phone_of_photocopy": {
+     "R": 0.9866666666666667,
+     "R_direct": 0.9866666666666667,
+     "clean_mean_ndcg5": 1.0,
+     "n_pages": 49,
+     "n_queries": 75
+    },
+    "phone_of_monitor": {
+     "R": 0.9434834710902258,
+     "R_direct": 0.9434834710902258,
+     "clean_mean_ndcg5": 1.0,
+     "n_pages": 66,
+     "n_queries": 95
+    },
+    "screenshot_compressed": {
+     "R": 1.0,
+     "R_direct": 1.0,
+     "clean_mean_ndcg5": 0.9959442830062797,
+     "n_pages": 58,
+     "n_queries": 91
+    }
+   },
+   "mean_R": 0.9664022816435098,
+   "runs": [
+    {
+     "pass": "pool",
+     "device": "cuda",
+     "page_batch": 4,
+     "query_batch": 16,
+     "chunk_items": 8,
+     "revision": "e9046ac9487626e3963f20e522dab882ac6d9ba6",
+     "torch": "2.12.1+cu126",
+     "transformers": "5.12.1",
+     "colpali_engine": "0.3.17"
+    },
+    {
+     "pass": "capture",
+     "device": "cuda",
+     "page_batch": 4,
+     "query_batch": 16,
+     "chunk_items": 8,
+     "revision": "e9046ac9487626e3963f20e522dab882ac6d9ba6",
+     "torch": "2.12.1+cu126",
+     "transformers": "5.12.1",
+     "colpali_engine": "0.3.17"
+    }
+   ]
+  },
+  {
+   "row": "qwen3_vl_embedding",
+   "model_id": "Qwen/Qwen3-VL-Embedding-2B",
+   "leaderboard_folder": "qwen3-vl-embedding-2b",
+   "scoring": "dot",
+   "in_fleet_mean": true,
+   "per_condition": {
+    "phone_of_print": {
+     "R": 0.9381783606126186,
+     "R_direct": 0.9392801630682104,
+     "clean_mean_ndcg5": 0.9780196221175949,
+     "n_pages": 239,
+     "n_queries": 359
+    },
+    "phone_of_photocopy": {
+     "R": 0.9864428580477534,
+     "R_direct": 0.9864428580477534,
+     "clean_mean_ndcg5": 0.9834914600952389,
+     "n_pages": 49,
+     "n_queries": 75
+    },
+    "phone_of_monitor": {
+     "R": 0.9456782472402756,
+     "R_direct": 0.9456782472402756,
+     "clean_mean_ndcg5": 0.9896608690611157,
+     "n_pages": 66,
+     "n_queries": 95
+    },
+    "screenshot_compressed": {
+     "R": 0.9900677686122451,
+     "R_direct": 0.9900677686122451,
+     "clean_mean_ndcg5": 0.9615384615384616,
+     "n_pages": 58,
+     "n_queries": 91
+    }
+   },
+   "mean_R": 0.9567664886335493,
+   "runs": [
+    {
+     "pass": "pool",
+     "device": "cuda",
+     "page_batch": 8,
+     "query_batch": 16,
+     "chunk_items": 8,
+     "revision": "9f2f7e710d6d81056aa5c0a4f04764fec6bb7bda",
+     "torch": "2.12.1+cu126",
+     "transformers": "5.12.1",
+     "colpali_engine": "0.3.17"
+    },
+    {
+     "pass": "capture",
+     "device": "cuda",
+     "page_batch": 8,
+     "query_batch": 16,
+     "chunk_items": 8,
+     "revision": "9f2f7e710d6d81056aa5c0a4f04764fec6bb7bda",
+     "torch": "2.12.1+cu126",
+     "transformers": "5.12.1",
+     "colpali_engine": "0.3.17"
+    }
+   ]
+  },
+  {
+   "row": "tomoro_colqwen3_8b",
+   "model_id": "TomoroAI/tomoro-colqwen3-embed-8b",
+   "leaderboard_folder": "tomoro-colqwen3-8b",
+   "scoring": "maxsim",
+   "in_fleet_mean": false,
+   "per_condition": {
+    "phone_of_print": {
+     "R": 0.9665711527255796,
+     "R_direct": 0.9665711527255796,
+     "clean_mean_ndcg5": 0.9979438983485874,
+     "n_pages": 239,
+     "n_queries": 359
+    },
+    "phone_of_photocopy": {
+     "R": 0.9866666666666667,
+     "R_direct": 0.9866666666666667,
+     "clean_mean_ndcg5": 1.0,
+     "n_pages": 49,
+     "n_queries": 75
+    },
+    "phone_of_monitor": {
+     "R": 0.9551512707590539,
+     "R_direct": 0.9551512707590539,
+     "clean_mean_ndcg5": 0.9961150500375943,
+     "n_pages": 66,
+     "n_queries": 95
+    },
+    "screenshot_compressed": {
+     "R": 1.0,
+     "R_direct": 1.0,
+     "clean_mean_ndcg5": 1.0,
+     "n_pages": 58,
+     "n_queries": 91
+    }
+   },
+   "mean_R": 0.9694630300504334,
+   "runs": [
+    {
+     "pass": "pool",
+     "device": "cuda",
+     "page_batch": 1,
+     "query_batch": 16,
+     "chunk_items": 8,
+     "revision": "49658433ec26b7d6ee8225972e2e33577db9f35f",
+     "torch": "2.12.1+cu126",
+     "transformers": "4.57.3",
+     "colpali_engine": null
+    },
+    {
+     "pass": "capture",
+     "device": "cuda",
+     "page_batch": 1,
+     "query_batch": 16,
+     "chunk_items": 8,
+     "revision": "49658433ec26b7d6ee8225972e2e33577db9f35f",
+     "torch": "2.12.1+cu126",
+     "transformers": "4.57.3",
+     "colpali_engine": null
+    }
+   ]
+  }
+ ],
+ "fleet_mean": {
+  "definition": "mean over the ten visual systems that ran the full synthetic grid; Nemotron-ColEmbed-v2 and Tomoro-ColQwen3-8B are listed but not averaged",
+  "model_ids": [
+   "ModernVBERT/colmodernvbert",
+   "vidore/colpali-v1.3",
+   "vidore/colqwen2.5-v0.2",
+   "vidore/colqwen2-v1.0",
+   "MrLight/dse-qwen2-2b-mrl-v1",
+   "Alibaba-NLP/gme-Qwen2-VL-2B-Instruct",
+   "jinaai/jina-embeddings-v4#multi",
+   "jinaai/jina-embeddings-v4#single",
+   "OpenSearch-AI/Ops-Colqwen3-4B",
+   "Qwen/Qwen3-VL-Embedding-2B"
+  ],
+  "per_condition": {
+   "phone_of_print": {
+    "R": 0.9547555160303084,
+    "R_direct": 0.9553798525299125
+   },
+   "phone_of_photocopy": {
+    "R": 0.9731901045352487,
+    "R_direct": 0.9730961217609668
+   },
+   "phone_of_monitor": {
+    "R": 0.9280620566298656,
+    "R_direct": 0.9285220291615994
+   },
+   "screenshot_compressed": {
+    "R": 0.9867583591547533,
+    "R_direct": 0.9872355003973834
+   }
+  },
+  "mean_R": 0.9520025590651409
+ },
+ "provenance": {
+  "derived_from_sha256": {
+   "aggregate_results": "5349aaf1685b9c2787a5bdec587a24ad64480e86803ffccd4a930667b1c11eb4",
+   "preparation_records": "8c33c22abeae4f978182244fe4685d0f4ffcc3ba51ac5e332940d7237f5108d4",
+   "query_files": "0b07baa7c83f9ddf62a5f5b727fd177939c3bc5915e4e0fe96bf6d92f89d7393"
+  }
+ }
+}

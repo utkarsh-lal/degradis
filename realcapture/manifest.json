@@ -1,0 +1,103 @@
+{
+ "schema": "degradis.realcapture.manifest.v1",
+ "protocol": "degradis-realcapture-1",
+ "data_version": "6d0e51a3c835d524",
+ "corpus_files": [
+  "c1/captures.jsonl",
+  "c1/files.jsonl",
+  "c1/pages.jsonl",
+  "c1/qrels.jsonl",
+  "c1/queries.jsonl",
+  "c2/captures.jsonl",
+  "c2/files.jsonl",
+  "c2/pages.jsonl",
+  "c2/qrels.jsonl",
+  "c2/queries.jsonl",
+  "pins.json"
+ ],
+ "files": {
+  "c1/captures.jsonl": {
+   "sha256": "38f992c10fdbe5c7b155a8d2d986ed509298da381f3d09f7a562f30d0fbc1efa",
+   "bytes": 2302617,
+   "license": "OmniDocBench terms: research use only, not for commercial use; also subject to the terms of the original documents"
+  },
+  "c1/files.jsonl": {
+   "sha256": "cc6a298383da30221a22305e27b679847cbeed7d96c3df8b60fe3904722afd64",
+   "bytes": 1653694,
+   "license": "OmniDocBench terms: research use only, not for commercial use; also subject to the terms of the original documents"
+  },
+  "c1/pages.jsonl": {
+   "sha256": "f58b0e3ec209b1c8df9988fe9f8afcab3ac5cf91300595380ead72408563d96e",
+   "bytes": 445837,
+   "license": "OmniDocBench terms: research use only, not for commercial use; also subject to the terms of the original documents"
+  },
+  "c1/qrels.jsonl": {
+   "sha256": "05c1e8df26b2d2e8677ed7ac5338db43cd2f0150a6344c41e15101f58a31ea93",
+   "bytes": 80487,
+   "license": "OmniDocBench terms: research use only, not for commercial use; also subject to the terms of the original documents"
+  },
+  "c1/queries.jsonl": {
+   "sha256": "9b1773a8e22d24ed1e408a3ddfecd489ccf2aedc13d393ca841e2bfecd68fcf1",
+   "bytes": 198903,
+   "license": "OmniDocBench terms: research use only, not for commercial use; also subject to the terms of the original documents"
+  },
+  "c1/reference.json": {
+   "sha256": "27157bdf8f85ce5f80b2794b6795c371256c25bb79d7e6c680af3c1f9e2784d3",
+   "bytes": 22993,
+   "license": "OmniDocBench terms: research use only, not for commercial use; also subject to the terms of the original documents"
+  },
+  "c1/scores.jsonl": {
+   "sha256": "f28cbd2e1d2c777b4ebaa2d18667af6a30793ada80d09618ef8b8a273b20b89a",
+   "bytes": 3138746,
+   "license": "OmniDocBench terms: research use only, not for commercial use; also subject to the terms of the original documents"
+  },
+  "c2/captures.jsonl": {
+   "sha256": "706d6164334589fb1ed2a193e30097b9945311938dd4407fa5c469330f010f65",
+   "bytes": 362117,
+   "license": "CC-BY-4.0 (PureDocBench; attribution and change notice in c2/NOTICE.md)"
+  },
+  "c2/files.jsonl": {
+   "sha256": "e9d8379c54374b68650e83e7f82ca40b0a3043db33e3a909365b82155ae760df",
+   "bytes": 403376,
+   "license": "CC-BY-4.0 (PureDocBench; attribution and change notice in c2/NOTICE.md)"
+  },
+  "c2/pages.jsonl": {
+   "sha256": "0a056cf0e72bf5feff9a5ad23bd983386f3437ab8ffa6b4dbad3c0d48e591ba7",
+   "bytes": 206541,
+   "license": "CC-BY-4.0 (PureDocBench; attribution and change notice in c2/NOTICE.md)"
+  },
+  "c2/qrels.jsonl": {
+   "sha256": "3e3daad9dd00972a2539fe7ebfede231a1156526ee0107da51e4e46b45f3dea6",
+   "bytes": 75966,
+   "license": "CC-BY-4.0 (PureDocBench; attribution and change notice in c2/NOTICE.md)"
+  },
+  "c2/queries.jsonl": {
+   "sha256": "f93d0075513a13ac9e8f1ae4f2043537f57a3d934e3dd9136577e80d33b02bd6",
+   "bytes": 178764,
+   "license": "CC-BY-4.0 (PureDocBench; attribution and change notice in c2/NOTICE.md)"
+  },
+  "c2/reference.json": {
+   "sha256": "78f1309bf1c68eee1333e0738222cf55235e04339cb0ef2be282e3ca1145e8a0",
+   "bytes": 21010,
+   "license": "CC-BY-4.0 (PureDocBench; attribution and change notice in c2/NOTICE.md)"
+  },
+  "c2/scores.jsonl": {
+   "sha256": "b8b603235cc3daeec307de1145d9ef868b2adf4da3943c52e6c732ecfbb31b9c",
+   "bytes": 2812349,
+   "license": "CC-BY-4.0 (PureDocBench; attribution and change notice in c2/NOTICE.md)"
+  },
+  "pins.json": {
+   "sha256": "592891c4449922e22bd38eab2cda83aaf671509b25f4fe381a8abeb4f2fbfcaf",
+   "bytes": 3726,
+   "license": "CC-BY-4.0"
+  }
+ },
+ "accepted_data_versions": [
+  "874573a8b0d89f51",
+  "6d0e51a3c835d524"
+ ],
+ "accepted_runner_hashes": [
+  "6048cbeaa6407390",
+  "80dfce280313e5c9"
+ ]
+}
