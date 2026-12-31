@@ -1,0 +1,27 @@
+name = "Nemotron-3.5-Embed-8B"
+model_id = "nvidia/Nemotron-3.5-Embed-8B-BF16"
+revision = "a9e9f4e2bcfbebc07bfc37f415e90ec88e3ed894"
+kind = "visual"
+vectors = "single"
+backbone = "Ministral-3-8B"
+parameters_billion = 8.38
+license = "OpenMDW-1.1"
+url = "https://huggingface.co/nvidia/Nemotron-3.5-Embed-8B-BF16"
+paper_url = "https://arxiv.org/abs/2612.02850"
+submitted_by = "Degradis authors"
+date = 2026-12-25
+grid = "main"
+results = "results.jsonl"
+verification = "verified"
+notes = "Run by the Degradis authors after the main study, at the default page size of the model."
+
+[disclosure]
+hard_set_test_overlap = "unknown"
+vidore_v1_test_overlap = "unknown"
+corruption_augmented_training = "unknown"
+
+[lookalike]
+clean = 0.2318
+defocus_s2 = 0.2365
+defocus_s4 = 0.1318
+source = "leaderboard/lookalike_accuracy.py on the harness score matrices"

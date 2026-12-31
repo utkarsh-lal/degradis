@@ -15,6 +15,12 @@ const TYPE_LABEL = {
   rotation: "Rotation", resolution_loss: "Resolution loss", contrast: "Contrast", perspective: "Perspective",
   brightness: "Brightness", jpeg_compression: "JPEG", shadow_lighting: "Shadow lighting", bad_photocopy: "Bad photocopy",
 };
+// three rankings: visual systems, those trained on damaged pages, and the OCR pipelines (shown without a rank)
+const groupOf = e => e.ranking;
+const GROUPS = { main: "Visual retrievers", trained_on_damage: "Trained on damaged pages: ranked separately" };
+const YESNO = { yes: "yes", no: "no", unknown: "not stated" };
+const GRID_TEXT = { main: "main: clean pages and the seven heavy conditions", reduced: "reduced: severities 2 and 4 of all 12 types",
+                    full: "full: severities 1–4 of all 12 types" };
 const VECTORS = { multi: "multi-vector", single: "single-vector", keyword: "keyword" };
 
 // ---------------------------------------------------------------- small DOM helpers
@@ -81,10 +87,14 @@ function sortableTable(host, entries, columns, options) {
       if (!groups.has(g)) groups.set(g, []);
       groups.get(g).push(e);
     }
+    for (const g of options.always || []) if (!groups.has(g)) groups.set(g, []);  // shown even without entries
     const rows = [];
-    for (const [g, list] of groups) {
+    const order = Object.keys(GROUPS);
+    const inOrder = [...groups].sort((a, b) => (order.indexOf(a[0]) + 1 || 99) - (order.indexOf(b[0]) + 1 || 99));
+    for (const [g, list] of inOrder) {
       if (g && options.groupLabel) {
         rows.push(el("tr", { class: "group" }, el("td", { colspan: String(columns.length), text: options.groupLabel(g) })));
+        if (!list.length) rows.push(el("tr", { class: "none" }, el("td", { colspan: String(columns.length), text: "No entries yet" })));
       }
       let rank = 0;
       for (const e of [...list].sort(cmp)) {
@@ -121,7 +131,6 @@ function systemCell(e, open, redraw) {
     redraw();
   });
   const parts = [btn, el("span", { class: "name", text: e.name })];
-  if (e.grid === "reduced" && e.kind === "visual") parts.push(el("span", { class: "tag", text: "reduced grid" }));
   return el("div", { class: "sys" }, parts);
 }
 
@@ -144,10 +153,12 @@ function details(e) {
   if (e.revision) add("Revision", e.revision);
   if (e.paper_url) add("Paper", safeLink(e.paper_url, e.paper_url));
   add("License", e.license);
-  add("Grid", e.grid === "full" ? "full: severities 1–4" : "reduced: severities 2 and 4");
+  add("Conditions run", e.kind === "ocr" ? null : GRID_TEXT[e.grid]);
   const d = e.disclosure || {};
-  add("Trained on ViDoRe V1 test data", d.vidore_v1_test_overlap);
-  add("Trained on corrupted pages", d.corruption_augmented_training);
+  add("Trained on hard-set data", YESNO[d.hard_set_test_overlap]);
+  add("Trained on ViDoRe V1 test data", YESNO[d.vidore_v1_test_overlap]);
+  add("Trained on damaged pages", YESNO[d.corruption_augmented_training]);
+  add("Damage used in training", d.corruption_training_details);
   add("Submitted by", `${e.submitted_by} · ${e.date}`);
   if (e.lookalike) add("Look-alike source", e.lookalike.source);
   if (e.notes) add("Notes", e.notes);
@@ -177,8 +188,8 @@ function vidoreView(data) {
   ];
   const ocrCols = cols.map(c => (c.key === "mean_r" ? { ...c, get: e => e.vidore.mean_r } : c));
   sortableTable(document.getElementById("t-vidore"), data.entries.filter(e => e.vidore), ocrCols, {
-    defaultKey: "heavy", groupOf: e => (e.kind === "ocr" ? "ocr" : "visual"),
-    groupLabel: g => (g === "ocr" ? "OCR pipelines: on their own subsets of ViDoRe V1, not ranked with the visual systems" : "Visual retrievers"),
+    defaultKey: "heavy", groupOf,
+    groupLabel: g => GROUPS[g] || "OCR pipelines: on their own subsets of ViDoRe V1, not ranked with the visual systems",
     ranked: e => e.kind === "visual",
   });
 }
@@ -191,17 +202,20 @@ function hardView(data) {
     { key: "vectors", label: "Type", left: true, render: e => document.createTextNode(VECTORS[e.vectors] || e.vectors) },
     { key: "heavy", label: "nDCG@5 under heavy damage", get: e => e.hard.heavy,
       title: "Retrieval quality averaged over the seven heavy conditions: level s4 of the types that make text hardest to read" },
-    { key: "damaged", label: "nDCG@5, all 48 conditions", get: e => e.hard.damaged,
-      title: "Retrieval quality averaged over all 48 corrupted conditions" },
     { key: "d1", label: "Clean nDCG@5, D1", get: e => e.hard.clean_d1 },
     { key: "d2", label: "Clean nDCG@5, D2", get: e => e.hard.clean_d2 },
-    { key: "mean_r", label: "Mean R", get: e => e.hard.mean_r, title: "Share of clean quality kept, over the corrupted conditions" },
-    { key: "r_def", label: "R, strongest defocus", get: e => e.hard.r_defocus_s4 },
+    { key: "r_heavy", label: "R under heavy damage", get: e => e.hard.r_heavy,
+      title: "Share of clean quality kept, averaged over the seven heavy conditions" },
+    { key: "real", label: "R on real captures", get: e => e.real_captures,
+      title: "Share of clean quality kept on real scans and photos (Real5-OmniDocBench). For non-commercial research only" },
+    { key: "damaged", label: "nDCG@5, all 48 conditions", get: e => e.hard.damaged,
+      title: "Retrieval quality averaged over all 48 corrupted conditions; needs the full grid" },
+    { key: "mean_r", label: "Mean R", get: e => e.hard.mean_r, title: "Share of clean quality kept over all conditions run; needs the full or the reduced grid" },
     { key: "status", label: "Status", left: true, render: statusTag },
   ];
   sortableTable(document.getElementById("t-hard"), entries, cols, {
-    defaultKey: "heavy", groupOf: e => (e.kind === "ocr" ? "ocr" : "visual"),
-    groupLabel: g => (g === "ocr" ? "OCR pipelines: seven conditions only" : "Visual retrievers"),
+    defaultKey: "heavy", groupOf, always: ["trained_on_damage"],
+    groupLabel: g => GROUPS[g] || "OCR pipelines: seven conditions, only three of them heavy, so no rank",
     ranked: e => e.kind === "visual",
   });
 }
@@ -251,8 +265,8 @@ function typesView(data, set, hostId, ocrLabel) {
     })),
   ];
   sortableTable(document.getElementById(hostId), entries, cols, {
-    defaultKey: types[0], groupOf: e => (e.kind === "ocr" ? "ocr" : "visual"),
-    groupLabel: g => (g === "ocr" ? ocrLabel : "Visual retrievers"),
+    defaultKey: types[0], groupOf,
+    groupLabel: g => GROUPS[g] || ocrLabel,
   });
   // colour the cells after rendering (keeps the table logic generic)
   const paint = () => {
@@ -277,22 +291,28 @@ function submitView(data) {
     el("ol", {},
       el("li", {}, "Wrap your retriever in the harness's ", el("code", { text: "Retriever" }), " interface (see ",
         safeLink(data.links.code + "#adding-a-retriever", "Adding a retriever"), ")."),
-      el("li", {}, "Build the corrupted pages with ", el("code", { text: "scripts/build_shards.py" }),
-        " at JPEG quality 85. Most page images may not be redistributed, so they are rebuilt from the originals; " +
+      el("li", {}, "Build the damaged pages of the hard set (annual reports and earnings slides) with ",
+        el("code", { text: "scripts/build_shards.py" }), " at JPEG quality 85: the strongest level of seven damage types. The images may not be redistributed, so they are rebuilt from the originals; " +
         "the seeds are fixed, so the pixels match the paper's."),
-      el("li", {}, "Run the hard set (annual reports and earnings slides) on the full grid, clean and 12 types × 4 levels, with ",
-        el("code", { text: "scripts/run_matrix.py" }), ". It is required and sets the main ranking."),
-      el("li", { text: "If you like, also run all ten ViDoRe V1 subsets, the look-alike pages, or both. They have their own tables." }),
+      el("li", {}, "Run your model on the clean pages and on these seven conditions with ", el("code", { text: "scripts/run_matrix.py" }),
+        ": about 47,000 page images. This is all the main ranking needs."),
+      el("li", { text: "If you like, add more: all 12 types and levels, the ten ViDoRe V1 subsets, the look-alike pages, or real scans " +
+        "and photos. They fill the other columns and tables." }),
       el("li", {}, "Create your submission folder from the run:", el("pre", { text:
         "python leaderboard/build_leaderboard.py new my-retriever \\\n    --model-id org/my-retriever --results results/results.jsonl" })),
-      el("li", { text: "Fill in submission.toml: name, checkpoint and revision, license, and the two disclosures " +
-        "(training on ViDoRe V1 test data, training on corrupted pages)." }),
+      el("li", { text: "Fill in the form, submission.toml: name, checkpoint and revision, license, and three questions about the " +
+        "training data (hard set, ViDoRe V1, damaged pages)." }),
       el("li", {}, "Run the same check the pull request runs:", el("pre", { text: "python leaderboard/build_leaderboard.py" })),
       el("li", { text: "Open a pull request that adds only your folder under leaderboard/submissions/." }),
     ),
+    el("h3", { text: "The form" }),
+    el("pre", { class: "form", text: data.form || "" }),
+    el("h3", { text: "Models trained on damaged pages" }),
+    el("p", { text: "They are welcome and have their own ranking, because anyone can train on the public damage code. They also need a " +
+      "score on real scans and photos (scripts/run_realcapture.py), which shows whether the training helps beyond our own damage." }),
     el("h3", { text: "What the check verifies" }),
     el("ul", {},
-      el("li", { text: "Every condition of the hard set is present, with exactly one row each. ViDoRe V1 and the look-alike pages are optional, but not in part." }),
+      el("li", { text: "The clean pages and the seven heavy conditions are present for both parts of the hard set, with exactly one row each. ViDoRe V1 and the look-alike pages are optional, but not in part." }),
       el("li", { text: "Query and page counts match the benchmark, so a shortened smoke run cannot enter." }),
       el("li", { text: "The dataset revisions, the corruption code and the taxonomy are the pinned versions." }),
       el("li", { text: "Scores are valid, the model is not already listed, and the metrics are computed the same way as for the paper's systems." }),
@@ -325,6 +345,13 @@ function metricsView() {
       item("Severity (s1–s4)", "Four strengths of each corruption type. The levels are fixed parameter settings, " +
         "checked with an independent OCR engine (docTR) that no evaluated system uses: its reading never improves as the level rises."),
       item("R (relative robustness)", "nDCG@5 on the corrupted pages divided by nDCG@5 on the clean pages. 1 means no loss."),
+      item("R under heavy damage", "R averaged over the seven heavy conditions."),
+      item("R on real captures", "R on scans and photos of real pages: 3,105 captures of 621 English pages (Real5-OmniDocBench) in five " +
+        "conditions. Under that dataset's terms, these values are for non-commercial research only."),
+      item("Main entry", "The clean pages and the seven heavy conditions of the hard set. It is enough for the main ranking; columns that " +
+        "average over more conditions stay empty."),
+      item("Trained on damaged pages", "Models trained on blurred, noisy or otherwise damaged pages have their own ranking and need a score " +
+        "on real captures. Where the training data is not stated, the model stays in the main ranking; its details say so."),
       item("Mean R", "R averaged over the corrupted conditions of each subset, then over subsets with equal weight."),
       item("retr-mCE", "Retrieval error (1 − nDCG@5) summed over the four levels and divided by that of Tesseract → BM25, " +
         "a weak reference pipeline; averaged over the corruption types where that reference's error is large enough to divide by. " +

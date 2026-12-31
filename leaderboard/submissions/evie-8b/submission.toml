@@ -1,0 +1,27 @@
+name = "EVIE-8B"
+model_id = "tencent/EVIE-8B"
+revision = "cdc8f60e56d168591354cf919bb5a50a5d1f617b"
+kind = "visual"
+vectors = "multi"
+backbone = "Qwen3.5-9B"
+parameters_billion = 8.4
+license = "Apache-2.0"
+url = "https://huggingface.co/tencent/EVIE-8B"
+paper_url = "https://arxiv.org/abs/2610.11553"
+submitted_by = "Degradis authors"
+date = 2026-12-25
+grid = "main"
+results = "results.jsonl"
+verification = "verified"
+notes = "Run by the Degradis authors after the main study, at the default page size of the model. Its authors name TAT-DQA, DocVQA, InfographicVQA, ArxivQA and TabFQuAD among the training data; which part is not stated."
+
+[disclosure]
+hard_set_test_overlap = "unknown"
+vidore_v1_test_overlap = "unknown"
+corruption_augmented_training = "unknown"
+
+[lookalike]
+clean = 0.9647
+defocus_s2 = 0.9447
+defocus_s4 = 0.3024
+source = "leaderboard/lookalike_accuracy.py on the harness score matrices"

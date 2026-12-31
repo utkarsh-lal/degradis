@@ -13,19 +13,32 @@ url = "https://huggingface.co/org/model-name"          # where the checkpoint ca
 paper_url = ""                           # optional: the paper or report that describes the model
 submitted_by = "Your Name (@your-github-handle)"
 date = 2026-01-01                        # date of the run
-grid = "full"                            # "full" (severities 1-4) or "reduced" (severities 2 and 4 only)
+grid = "main"                            # what you ran on the hard set. "main": the clean pages and the seven heavy
+                                         # conditions, all that the main ranking needs. "reduced" (severities 2 and 4 of
+                                         # all 12 types) and "full" (severities 1-4) also fill the side columns
 results = "results.jsonl"                # keep as is
 verification = "self-reported"           # keep as is; maintainers set "verified" after re-running your model
 notes = ""                               # anything a reader should know (e.g. a non-default input size)
 
 [disclosure]
+# Was the model trained on any pages or queries of the hard set (the financial reports of ViDoRe V3, the earnings
+# slides of REAL-MM-RAG)? ("yes", "no" or "unknown")
+hard_set_test_overlap = "no"
 # Was the model trained on any ViDoRe V1 test pages or queries? ("yes", "no" or "unknown")
 vidore_v1_test_overlap = "no"
-# Was the model trained on corrupted pages (blur, noise, compression, ...) to make it robust? ("yes", "no", "unknown")
+# Was the model trained on damaged pages (blur, noise, compression, ...) to make it robust? ("yes", "no", "unknown")
+# "yes" is welcome: such models have their own ranking, and need the [realcapture] block below.
 corruption_augmented_training = "no"
+# If "yes": which damage, and was it made with the Degradis code?
+corruption_training_details = ""
+
+# Score on real scans and photos. Required if the model was trained on damaged pages, optional otherwise. Run
+#   python scripts/run_realcapture.py run --model <your-row-key> --components C1
+#   python scripts/run_realcapture.py toml --model <your-row-key>
+# and paste the [realcapture] block it prints here.
 
 # Optional: accuracy on the look-alike pages. Run the harness on template_collapse_v1_1 with the conditions
-# clean, clean_jpeg:1 and defocus_blur:1..4, then:
+# clean, clean_jpeg:1, defocus_blur:2 and defocus_blur:4 (CONTRIBUTING.md, step 3), then:
 #   python leaderboard/lookalike_accuracy.py --model-id <model_id> --matrices results/matrices
 # and paste its output here (delete this block if you did not run it).
 # [lookalike]

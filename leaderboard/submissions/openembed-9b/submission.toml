@@ -1,0 +1,27 @@
+name = "OpenEmbed-9B"
+model_id = "UCSC-VLAA/OpenEmbed-9B"
+revision = "ff30290a535c846b939f8c1a63c643b1c5d2e7e2"
+kind = "visual"
+vectors = "single"
+backbone = "Qwen3.5-9B-Base"
+parameters_billion = 8.39
+license = "CC BY-NC 4.0"
+url = "https://huggingface.co/UCSC-VLAA/OpenEmbed-9B"
+paper_url = "https://arxiv.org/abs/2612.02432"
+submitted_by = "Degradis authors"
+date = 2026-12-25
+grid = "main"
+results = "results.jsonl"
+verification = "verified"
+notes = "Run by the Degradis authors after the main study, at the default page size of the model."
+
+[disclosure]
+hard_set_test_overlap = "unknown"
+vidore_v1_test_overlap = "unknown"
+corruption_augmented_training = "unknown"
+
+[lookalike]
+clean = 0.1430
+defocus_s2 = 0.1433
+defocus_s4 = 0.1295
+source = "leaderboard/lookalike_accuracy.py on the harness score matrices"

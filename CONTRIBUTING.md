@@ -18,23 +18,25 @@ hardware; what you submit is your model's result rows (a few hundred lines of JS
 - The harness, installed from the lockfile (README, Quickstart step 1).
 - Your retriever wrapped in the harness's `Retriever` interface, with a `MODEL_SPECS` entry (README, "Adding a
   retriever"; the template is `examples/quickstart_retriever.py`).
-- A GPU, for most models: the hard set, which is required, means encoding about 261,000 page images on the full
-  grid. ViDoRe V1, which is optional, adds about 330,000.
-- Disk space for the corrupted pages. The shard builder will not start with less than 40 GB free (`--min-free-gb` lowers this for small
+- A GPU, for most models. The hard set, which is required, means encoding about 47,000 page images (5,222 pages, clean
+  and in eight versions). That is 2.5 to 6 hours on one L40S for the three 8B models we ran.
+- Disk space for the damaged pages. The shard builder will not start with less than 40 GB free (`--min-free-gb` lowers this for small
   builds; one condition of one subset is at most about 2 GB).
 
 ### Steps
 
 1. **Build the pages of the hard set.** It holds annual reports (D1, `vidore_v3_finance_en`) and earnings slides (D2,
    `realmmrag_finslides`). Their images may not be redistributed, so you rebuild them from the original pages. The
-   seeds are fixed, so you get the same pixels as the paper. Export the clean pages once, then build both subsets:
+   seeds are fixed, so you get the same pixels as the paper. Export the clean pages once, then build the seven heavy
+   conditions (level 4 of the types that make text hardest to read) for both subsets:
 
    ```bash
    HARD="vidore_v3_finance_en realmmrag_finslides"
+   HEAVY="defocus_blur motion_blur ink_bleed rotation perspective pixelate resolution_loss"
    python scripts/export_corpus.py --subsets $HARD --out-root data_cache/corpora
    for s in $HARD; do
      python scripts/build_shards.py --pages-dir data_cache/corpora/$s --subset $s \
-         --out-dir data_cache/shards_local --jpeg-quality 85
+         --out-dir data_cache/shards_local --jpeg-quality 85 --corruptions $HEAVY --severities 4
      python scripts/build_shards.py --pages-dir data_cache/corpora/$s --subset $s \
          --out-dir data_cache/shards_clean_jpeg --jpeg-quality 85 --corruptions clean_jpeg --severities 1
    done
@@ -44,55 +46,65 @@ hardware; what you submit is your model's result rows (a few hundred lines of JS
    makes `clean_jpeg:1`, the clean page stored as JPEG, which R divides by on this set. It needs its own folder: a
    second build into the same folder replaces the first one's manifest.
 
-2. **Run the hard set.** It is required, because it sets the main ranking: the clean pages, `clean_jpeg:1` and 12
-   corruption types at 4 levels, on both subsets.
+2. **Run your model on them.** This is the main entry, and all that the main ranking needs:
 
    ```bash
-   python scripts/run_matrix.py --plan --models <your-row-key> --subsets $HARD     # what will run, no model loaded
-   python scripts/run_matrix.py --models <your-row-key> --subsets $HARD --shards-dir data_cache/shards_local
+   # --plan lists what will run, without loading the model
+   python scripts/run_matrix.py --plan --models <your-row-key> --subsets $HARD --conditions clean $(printf '%s:4 ' $HEAVY)
+   python scripts/run_matrix.py --models <your-row-key> --subsets $HARD --shards-dir data_cache/shards_local \
+       --conditions clean $(printf '%s:4 ' $HEAVY)
    python scripts/run_matrix.py --models <your-row-key> --subsets $HARD --shards-dir data_cache/shards_clean_jpeg \
        --conditions clean_jpeg:1
    ```
 
    For a wrapper module that is not in the registry, add `--wrapper-modules <your_module>`. Do not use
-   `--max-pages`: it shortens the run, and the check rejects such rows. If the full grid is too expensive,
-   set `"grid": "reduced"` in your `MODEL_SPECS` entry; the harness then runs levels 2 and 4 only, and your
-   entry is labelled "reduced grid". It still gets its place in the main ranking, which uses level 4 of seven types.
+   `--max-pages`: it shortens the run, and the check rejects such rows.
 
-3. **Run ViDoRe V1 or the look-alike pages, if you like.** Both are optional and have their own tables. Each is all or
-   nothing: all ten ViDoRe V1 subsets with every condition of your grid, or every condition of the look-alike pages.
+3. **Add more, if you like.** Nothing here changes your place in the main ranking.
 
-   ```bash
-   # ViDoRe V1
-   SUBSETS="arxivqa docvqa infovqa shiftproject syntheticdocqa_artificial_intelligence syntheticdocqa_energy \
-            syntheticdocqa_government_reports syntheticdocqa_healthcare_industry tabfquad tatdqa"
-   python scripts/export_corpus.py --subsets $SUBSETS --out-root data_cache/corpora
-   for s in $SUBSETS; do
-     python scripts/build_shards.py --pages-dir data_cache/corpora/$s --subset $s \
-         --out-dir data_cache/shards_local --jpeg-quality 85
-   done
-   python scripts/run_matrix.py --models <your-row-key> --subsets $SUBSETS --shards-dir data_cache/shards_local
+   - **More conditions on the hard set**, for the columns that average over all of them. Build all 12 types at all four
+     levels (leave out `--corruptions` and `--severities` in the first build of step 1), run without `--conditions`, and
+     set `grid = "full"` in the form (about 261,000 page images). `"grid": "reduced"` in your `MODEL_SPECS` entry runs
+     levels 2 and 4 only; the form then says `grid = "reduced"`.
+   - **ViDoRe V1**, which has its own table. It is all or nothing: all ten subsets, with the clean pages and every condition
+     of your kind of entry.
 
-   # look-alike pages: the clean pages, with their queries, ship on the Hugging Face dataset (362 MB)
-   LOOKALIKE=template_collapse_v1_1
-   hf download utkarsh-lal/degradis --repo-type dataset --include "lookalike/*" --local-dir data_cache/hf
-   tar -xf data_cache/hf/lookalike/template_collapse_v1_1.b9d2966ed18f.tar -C data_cache/corpora
-   python scripts/build_shards.py --pages-dir data_cache/corpora/$LOOKALIKE --subset $LOOKALIKE \
-       --out-dir data_cache/shards_local --jpeg-quality 85
-   python scripts/build_shards.py --pages-dir data_cache/corpora/$LOOKALIKE --subset $LOOKALIKE \
-       --out-dir data_cache/shards_clean_jpeg --jpeg-quality 85 --corruptions clean_jpeg --severities 1
-   python scripts/run_matrix.py --models <your-row-key> --subsets $LOOKALIKE --shards-dir data_cache/shards_local
-   python scripts/run_matrix.py --models <your-row-key> --subsets $LOOKALIKE --shards-dir data_cache/shards_clean_jpeg \
-       --conditions clean_jpeg:1
-   ```
+     ```bash
+     SUBSETS="arxivqa docvqa infovqa shiftproject syntheticdocqa_artificial_intelligence syntheticdocqa_energy \
+              syntheticdocqa_government_reports syntheticdocqa_healthcare_industry tabfquad tatdqa"
+     python scripts/export_corpus.py --subsets $SUBSETS --out-root data_cache/corpora
+     for s in $SUBSETS; do
+       python scripts/build_shards.py --pages-dir data_cache/corpora/$s --subset $s \
+           --out-dir data_cache/shards_local --jpeg-quality 85 --corruptions $HEAVY --severities 4
+     done
+     python scripts/run_matrix.py --models <your-row-key> --subsets $SUBSETS --shards-dir data_cache/shards_local \
+         --conditions clean $(printf '%s:4 ' $HEAVY)
+     ```
 
-   `python scripts/verify.py` checks a sample of the ViDoRe V1 pages against a manifest (README, Quickstart step 2).
-   For the look-alike board, compute within-family accuracy from the saved score matrices; the tool prints the block to
-   paste into `submission.toml`:
+     `python scripts/verify.py` checks a sample of the ViDoRe V1 pages against a manifest (README, Quickstart step 2).
+   - **The look-alike pages**, which have their own table. The clean pages, with their queries, ship on the Hugging Face
+     dataset (362 MB).
 
-   ```bash
-   python leaderboard/lookalike_accuracy.py --model-id <model_id> --matrices results/matrices
-   ```
+     ```bash
+     LOOKALIKE=template_collapse_v1_1
+     hf download utkarsh-lal/degradis --repo-type dataset --include "lookalike/*" --local-dir data_cache/hf
+     tar -xf data_cache/hf/lookalike/template_collapse_v1_1.b9d2966ed18f.tar -C data_cache/corpora
+     python scripts/build_shards.py --pages-dir data_cache/corpora/$LOOKALIKE --subset $LOOKALIKE \
+         --out-dir data_cache/shards_local --jpeg-quality 85 --corruptions defocus_blur --severities 2 4
+     python scripts/build_shards.py --pages-dir data_cache/corpora/$LOOKALIKE --subset $LOOKALIKE \
+         --out-dir data_cache/shards_clean_jpeg --jpeg-quality 85 --corruptions clean_jpeg --severities 1
+     python scripts/run_matrix.py --models <your-row-key> --subsets $LOOKALIKE --shards-dir data_cache/shards_local \
+         --conditions clean defocus_blur:2 defocus_blur:4
+     python scripts/run_matrix.py --models <your-row-key> --subsets $LOOKALIKE --shards-dir data_cache/shards_clean_jpeg \
+         --conditions clean_jpeg:1
+     python leaderboard/lookalike_accuracy.py --model-id <model_id> --matrices results/matrices
+     ```
+
+     The last command computes the within-family accuracy from the saved score matrices and prints the block to paste into
+     the form.
+   - **Real scans and photos.** Optional, but **required if your model was trained on damaged pages** (see "Models trained on
+     damaged pages" below). `scripts/run_realcapture.py` downloads them, runs your model and prints the block to paste into
+     the form; see [realcapture/README.md](realcapture/README.md).
 
 4. **Create your folder** from the run (`<folder>`: lowercase letters, digits, dots and hyphens):
 
@@ -103,9 +115,10 @@ hardware; what you submit is your model's result rows (a few hundred lines of JS
    This copies your model's rows into `leaderboard/submissions/<folder>/results.jsonl` and writes a
    `submission.toml` to fill in.
 
-5. **Fill in `submission.toml`**: the display name, the checkpoint link and its 40-character revision, the
-   license, and the two disclosures: whether the model was trained on ViDoRe V1 test data, and whether it was
-   trained on corrupted pages. Both are allowed; readers need to know. Paste the look-alike block if you ran it.
+5. **Fill in the form, `submission.toml`**: the display name, the checkpoint link and its 40-character revision, the
+   license, and three questions about the training data: was the model trained on data of the hard set, on ViDoRe V1
+   test data, or on damaged pages? "unknown" is a valid answer and is shown on the page. Paste the look-alike and
+   real-capture blocks if you ran them.
 
 6. **Run the check** (Python 3.11 or newer, nothing else to install):
 
@@ -116,12 +129,22 @@ hardware; what you submit is your model's result rows (a few hundred lines of JS
 7. **Open a pull request** that adds only your folder. The "Leaderboard check" workflow runs the same check;
    its summary shows the row your model will get.
 
+### Models trained on damaged pages
+
+They are welcome. Our damage code is public, so a model can be trained on exactly the damage it is tested on, and its score
+would then say little about real pages. Such models are therefore ranked among themselves, in their own part of the table, and
+they need two more things in the form:
+
+- `corruption_training_details`: which damage was used, and whether it was made with the Degradis code;
+- the `[realcapture]` block: the model's score on real scans and photos that no damage code has touched.
+
 ### What the check verifies
 
-- Every condition of your grid is present on both subsets of the hard set, with exactly one row each (and, if you
-  submitted them, on all ten ViDoRe V1 subsets and on the look-alike pages).
+- The clean pages and every condition of your kind of entry are present on both subsets of the hard set, with exactly one row
+  each (and, if you submitted them, on all ten ViDoRe V1 subsets and on the look-alike pages).
 - Query and page counts match the benchmark, so a shortened run cannot enter.
 - The dataset revisions, the corruption code version and the taxonomy version are the pinned ones.
+- The real-capture block, if there is one, comes from the pinned data and from the same checkpoint, and its values add up.
 - Scores are valid numbers between 0 and 1, the model is not already listed, and the clean score is above a
   sanity floor.
 - The metrics are computed exactly as for the paper's systems, and those still reproduce the paper.

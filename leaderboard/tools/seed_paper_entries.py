@@ -155,6 +155,7 @@ def main():
             else 'notes = "OCR reference pipeline from the Degradis paper; on ViDoRe V1 it ran on its own panel of subsets."',
             "",
             "[disclosure]",
+            'hard_set_test_overlap = "unknown"',
             'vidore_v1_test_overlap = "unknown"',
             'corruption_augmented_training = "unknown"',
             "",

@@ -65,13 +65,19 @@ CONDS_S24 = [f"{c}:{s}" for c in TYPES for s in GRID["reduced_severities"]]
 HEAVY = [f"{c}:4" for c in ("defocus_blur", "motion_blur", "ink_bleed", "rotation", "perspective", "pixelate",
                             "resolution_loss")]
 CLEAN_JPEG = GRID["hard_split"]["clean_baseline"]
+# What each kind of entry must have run, besides the clean pages (and clean_jpeg:1 on the hard set). "main" is all the
+# main ranking needs; "reduced" and "full" only fill the side columns that average over more conditions.
+NEEDED = {"main": HEAVY, "reduced": CONDS_S24, "full": CONDS}
+NEEDED_LOOKALIKE = {"main": ["defocus_blur:2", "defocus_blur:4"], "reduced": CONDS_S24, "full": CONDS}
 ALL_SUBSETS = {**V1, **HARD, TC: {k: GRID["lookalike"][k] for k in ("n_queries", "n_docs", "upstream_revision")}}
 
 KINDS = {"visual", "ocr"}
 VECTORS = {"multi", "single", "keyword"}
-GRIDS = {"full", "reduced"}
+GRIDS = set(NEEDED)
 VERIFICATION = {"paper", "verified", "self-reported"}
 DISCLOSURE = {"yes", "no", "unknown"}
+DISCLOSURES = ("hard_set_test_overlap", "vidore_v1_test_overlap", "corruption_augmented_training")
+REALCAPTURE = ROOT / "realcapture"  # the real scans and photos, and the scores of the paper's 12 visual systems on them
 SLUG = re.compile(r"^[a-z0-9][a-z0-9.-]{1,62}$")
 REV = re.compile(r"^[0-9a-f]{40}$")
 MAX_RESULTS_BYTES = 8_000_000
@@ -131,6 +137,9 @@ def load_meta(folder, problems):
             problems.add(where, f"'{key}' must be one of {sorted(allowed)}")
     if meta.get("results") not in ("paper", "results.jsonl"):
         problems.add(where, "'results' must be \"results.jsonl\" (or \"paper\" for the paper's own entries)")
+    for key, sample in (("name", "My Retriever 2B"), ("url", "org/model-name"), ("submitted_by", "Your Name")):
+        if sample in str(meta.get(key, "")):
+            problems.add(where, f"'{key}' still holds the example from the form")
     for key in ("url", "paper_url"):
         v = meta.get(key, "")
         if v and not (isinstance(v, str) and v.startswith("https://")):
@@ -142,9 +151,18 @@ def load_meta(folder, problems):
     if not isinstance(disc, dict):
         problems.add(where, "the [disclosure] table is missing")
     else:
-        for key in ("vidore_v1_test_overlap", "corruption_augmented_training"):
+        for key in DISCLOSURES:
             if disc.get(key) not in DISCLOSURE:
                 problems.add(where, f"[disclosure] {key} must be one of {sorted(DISCLOSURE)}")
+        if disc.get("corruption_augmented_training") == "yes":
+            if not str(disc.get("corruption_training_details", "")).strip():
+                problems.add(where, "[disclosure] corruption_training_details must say which damage the model was trained "
+                                    "on, and whether it was made with the Degradis code")
+            if meta.get("realcapture") is None:
+                problems.add(where, "a model trained on damaged pages needs the [realcapture] block, its score on real "
+                                    "scans and photos (see CONTRIBUTING.md)")
+    if meta.get("realcapture") is not None:
+        check_realcapture(meta, where, problems)
     la = meta.get("lookalike")
     if la is not None:
         for key in ("clean", "defocus_s2", "defocus_s4"):
@@ -158,6 +176,37 @@ def load_meta(folder, problems):
     if meta.get("results") == "paper" and meta.get("verification") != "paper":
         problems.add(where, "results \"paper\" is reserved for the paper's own entries")
     return meta
+
+
+def check_realcapture(meta, where, problems):
+    """The block that `scripts/run_realcapture.py toml` prints: right version, right checkpoint, values that add up."""
+    rc = meta["realcapture"]
+    if not isinstance(rc, dict):
+        problems.add(where, "[realcapture] must be the table printed by scripts/run_realcapture.py toml")
+        return
+    man = json.loads((REALCAPTURE / "manifest.json").read_text(encoding="utf-8"))
+    if rc.get("protocol") != man["protocol"]:
+        problems.add(where, f"[realcapture] protocol {rc.get('protocol')!r} (expected {man['protocol']!r})")
+    if rc.get("data_version") not in {man["data_version"], *man["accepted_data_versions"]}:
+        problems.add(where, f"[realcapture] data_version {rc.get('data_version')!r} is not an accepted one")
+    if rc.get("pixel_exact") is not True:
+        problems.add(where, "[realcapture] pixel_exact must be true")
+    if meta.get("revision") and rc.get("model_revision") != meta["revision"]:
+        problems.add(where, "[realcapture] model_revision differs from 'revision'")
+    names = [f"c1_{c}" for c in json.loads((REALCAPTURE / "c1" / "reference.json").read_text(encoding="utf-8"))["mean_conditions"]]
+    vals = [rc.get(n) for n in names]
+    bad = [n for n, v in zip([*names, "c1_mean"], [*vals, rc.get("c1_mean")])
+           if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0.0 <= v <= 1.5]
+    if bad:
+        problems.add(where, f"[realcapture] missing or not a share of clean quality: {', '.join(bad)}")
+    elif abs(sum(vals) / len(vals) - rc["c1_mean"]) > 2e-6:
+        problems.add(where, "[realcapture] c1_mean is not the mean of the conditions")
+
+
+def paper_realcapture():
+    """model_id -> mean R on the real captures of Real5-OmniDocBench, for the paper's 12 visual systems."""
+    ref = json.loads((REALCAPTURE / "c1" / "reference.json").read_text(encoding="utf-8"))
+    return {s["model_id"]: float(s["mean_R"]) for s in ref["systems"]}
 
 
 def load_submitted_rows(folder, meta, problems):
@@ -221,7 +270,7 @@ def load_submitted_rows(folder, meta, problems):
                 problems.add(at, f"duplicate row for {subset} {cond}")
                 continue
             nd[(subset, cond)] = v
-    need = CONDS if meta.get("grid") == "full" else CONDS_S24
+    need = NEEDED.get(meta.get("grid"), CONDS)
     ran = {s for (s, _) in nd}
     for s in HARD:  # required: the hard set sets the main ranking
         missing = [c for c in ["clean", CLEAN_JPEG, *need] if (s, c) not in nd]
@@ -232,7 +281,7 @@ def load_submitted_rows(folder, meta, problems):
         if missing and ran & set(V1):
             problems.add(where, f"{s}: {len(missing)} conditions missing; submit all ten ViDoRe V1 subsets or none")
     if TC in ran:  # optional
-        missing = [c for c in ["clean", CLEAN_JPEG, *need] if (TC, c) not in nd]
+        missing = [c for c in ["clean", CLEAN_JPEG, *NEEDED_LOOKALIKE.get(meta.get("grid"), CONDS)] if (TC, c) not in nd]
         if missing:
             problems.add(where, f"{TC}: incomplete ({len(missing)} conditions missing); submit all or none of it")
     for name, subsets in (("the hard set", HARD), ("ViDoRe V1", V1)):
@@ -326,6 +375,7 @@ def metrics(nd, meta, anchor_nd):
             "clean_d2": nd[("realmmrag_finslides", "clean")],
             "damaged": mean_ndcg(nd, HARD, CONDS) if n_cond == len(CONDS) else None,
             "heavy": heavy_ndcg(nd, HARD),
+            "r_heavy": (mean(mean_r(nd, [s], HEAVY, CLEAN_JPEG) for s in HARD) if heavy_ndcg(nd, HARD) is not None else None),
             "mean_r": mean(mean_r(nd, [s], CONDS, CLEAN_JPEG) for s in HARD) if n_cond >= len(CONDS_S24) else None,
             "r_defocus_s4": mean(r_of(nd, s, "defocus_blur:4", CLEAN_JPEG) for s in HARD),
             "per_type_s4": {c: mean(r_of(nd, s, f"{c}:4", CLEAN_JPEG) for s in HARD) for c in TYPES},
@@ -375,6 +425,9 @@ def check_paper(entries, problems):
 
 
 # ------------------------------------------------------------------ output
+RANKING = {"main": "main", "trained_on_damage": "trained on damaged pages", "ocr": "OCR pipelines, not ranked"}
+
+
 def fmt(v, d=3):
     return "—" if v is None else f"{v:.{d}f}"
 
@@ -385,11 +438,11 @@ def summary_md(entries, problems, n_paper):
         lines += [f"**{len(problems.items)} problem(s):**", ""] + [f"- {p}" for p in problems.items] + [""]
     else:
         lines += [f"All {len(entries)} entries are valid; the paper's numbers are reproduced ({n_paper} values).", ""]
-    lines += ["| Entry | Status | Hard set, nDCG@5 under heavy damage | ViDoRe V1, nDCG@5 under heavy damage | V1 clean nDCG@5 | V1 mean R | V1 mean R (s2, s4) | V1 R, defocus s4 | V1 retr-mCE |",
-              "|---|---|---|---|---|---|---|---|---|"]
+    lines += ["| Entry | Status | Ranking | Hard set, nDCG@5 under heavy damage | Real captures, R | ViDoRe V1, nDCG@5 under heavy damage | V1 clean nDCG@5 | V1 mean R | V1 mean R (s2, s4) | V1 R, defocus s4 | V1 retr-mCE |",
+              "|---|---|---|---|---|---|---|---|---|---|---|"]
     for e in sorted(entries, key=lambda e: (e["verification"] == "paper", e["name"].lower())):
         v, h = e["vidore"] or {}, e["hard"] or {}
-        lines.append(f"| {e['name']} | {e['verification']} | {fmt(h.get('heavy'))} | {fmt(v.get('heavy'))} | {fmt(v.get('clean'))} | "
+        lines.append(f"| {e['name']} | {e['verification']} | {RANKING[e['ranking']]} | {fmt(h.get('heavy'))} | {fmt(e['real_captures'])} | {fmt(v.get('heavy'))} | {fmt(v.get('clean'))} | "
                      f"{fmt(v.get('mean_r'))} | "
                      f"{fmt(v.get('mean_r_s24'))} | {fmt(v.get('r_defocus_s4'))} | {fmt(v.get('retr_mce'))} |")
     return "\n".join(lines) + "\n"
@@ -423,6 +476,7 @@ def build(args):
     stores = paper_rows()
     anchor_nd = {(s, c): v for (m, s, c), v in stores.items() if m == ANCHOR}
     paper_ids = {m for (m, _, _) in stores}
+    paper_real = paper_realcapture()
     entries, seen = [], {}
     for folder in sorted(p for p in SUBMISSIONS.iterdir() if p.is_dir()):
         if not SLUG.match(folder.name):
@@ -447,6 +501,8 @@ def build(args):
             if not nd:
                 continue
         vid, hard, look = metrics(nd, meta, anchor_nd)
+        real = paper_real.get(mid) if meta["results"] == "paper" else (meta.get("realcapture") or {}).get("c1_mean")
+        trained = (meta.get("disclosure") or {}).get("corruption_augmented_training") == "yes"
         entries.append({
             "slug": folder.name, "name": meta["name"], "model_id": mid, "revision": meta.get("revision", ""),
             "kind": meta["kind"], "vectors": meta["vectors"], "backbone": meta["backbone"],
@@ -454,6 +510,9 @@ def build(args):
             "paper_url": meta.get("paper_url", ""), "submitted_by": meta["submitted_by"], "date": meta["date"],
             "grid": meta["grid"], "verification": meta["verification"], "notes": meta.get("notes", ""),
             "disclosure": meta.get("disclosure", {}), "vidore": vid, "hard": hard, "lookalike": look,
+            "real_captures": real,
+            # models trained on damaged pages are ranked among themselves
+            "ranking": "ocr" if meta["kind"] == "ocr" else "trained_on_damage" if trained else "main",
         })
     n_paper = check_paper(entries, problems) if not problems.items else 0
     if args.summary:
@@ -468,6 +527,7 @@ def build(args):
                           "pages": 13551, "entries": len(entries)},
             "links": LINKS,
             "corruptions": [{"name": c, "family": f} for c, f in GRID["corruptions"].items()],
+            "form": (LB / "submission_template.toml").read_text(encoding="utf-8"),
             "entries": entries,
         }
         out.write_text(json.dumps(clean_json(data), indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
@@ -503,6 +563,8 @@ def new_submission(args):
         template = template.replace('revision = "0000000000000000000000000000000000000000"',
                                     f'revision = "{next(iter(revs))}"')
     template = template.replace("date = 2026-01-01", f"date = {dt.date.today().isoformat()}")
+    grid = next((g for g in ("full", "reduced") if all((s, c) in keep for s in HARD for c in NEEDED[g])), "main")
+    template = template.replace('grid = "main" ', f'grid = "{grid}" ')
     (folder / "submission.toml").write_text(template, encoding="utf-8", newline="\n")
     print(f"wrote {folder}/results.jsonl ({len(keep)} rows) and {folder}/submission.toml; fill in the toml, then run:\n"
           f"  python leaderboard/build_leaderboard.py")

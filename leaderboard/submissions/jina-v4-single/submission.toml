@@ -16,6 +16,7 @@ verification = "paper"
 notes = "Evaluated in the Degradis paper; result rows are the frozen stores in results/."
 
 [disclosure]
+hard_set_test_overlap = "unknown"
 vidore_v1_test_overlap = "unknown"
 corruption_augmented_training = "unknown"
 

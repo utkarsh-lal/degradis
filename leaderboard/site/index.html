@@ -45,7 +45,7 @@
         <div><dt>nDCG@5</dt><dd>How high a system ranks the right pages in its top five results. 1 is best.</dd></div>
         <div><dt>nDCG@5 under heavy damage</dt><dd>The same score at the strongest level (s4) of the seven types that make text hardest to
           read. <strong>It sets the ranking.</strong></dd></div>
-        <div><dt>R</dt><dd>The share of its clean nDCG@5 that a system keeps on damaged pages. 1 means no loss. Mean R averages the 48 conditions (24 on the reduced grid).</dd></div>
+        <div><dt>R</dt><dd>The share of its clean nDCG@5 that a system keeps on damaged pages. 1 means no loss. Mean R averages the 48 conditions, or the 24 of levels s2 and s4.</dd></div>
         <div><dt>s1 to s4</dt><dd>The four strengths of each corruption type, from mildest (s1) to strongest (s4).</dd></div>
       </dl>
       <div class="table-wrap" id="t-hard"></div>
@@ -53,15 +53,15 @@
         pages. <strong>Heavy damage</strong> is level s4 of defocus blur, motion
         blur, ink bleed, rotation, perspective, pixelate and resolution loss: the seven types whose s4 raises the character error of docTR,
         an OCR engine that no system here uses, by more than 0.1. We chose them after the main analysis. D1 and D2 have equal weight. All
-        12 visual systems ran these seven conditions; the two on the reduced grid ran only s2 and s4, so their average over all 48 is
-        missing. The OCR pipelines ran three of the seven, so they have no rank.</p>
+        visual systems ran these seven conditions. A dash means that a system did not run the other conditions of that column. Models
+        trained on damaged pages are ranked separately. The OCR pipelines ran three of the seven, so they have no rank.</p>
     </section>
 
     <section id="lookalike" aria-labelledby="h-lookalike">
       <h2 id="h-lookalike">Look-alike pages</h2>
       <p class="intro">200 generated families of eight pages that share a template and differ only in their printed
         values. <strong>Within-family accuracy</strong> is how often the answering page outranks its seven siblings;
-        chance is 0.125. Single-vector retrievers stay near chance even on clean pages.</p>
+        chance is 0.125. Single-vector retrievers stay at or below 0.23 even on clean pages.</p>
       <div class="table-wrap" id="t-lookalike"></div>
     </section>
 

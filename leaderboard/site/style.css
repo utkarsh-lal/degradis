@@ -101,6 +101,7 @@ td.na { color: var(--muted); }
 tr.group td, tr.group:hover td {
   background: var(--subtle); color: var(--ink-2); font-size: 12.5px; font-weight: 600; text-align: left;
 }
+tr.none td, tr.none:hover td { color: var(--muted); text-align: left; background: none; }
 .sys { display: flex; align-items: center; gap: 6px; }
 .sys .name { font-weight: 500; }
 .sys button.expand {
@@ -144,6 +145,7 @@ td.heat { text-align: center; min-width: 62px; color: var(--ink); }
   font-family: var(--mono); font-size: 13px; color: var(--ink); background: var(--subtle);
   border: 1px solid var(--rule); border-radius: 6px; padding: 10px 12px; margin: 8px 0; overflow-x: auto;
 }
+.prose pre.form { width: max-content; max-width: min(1152px, calc(100vw - 48px)); }  /* the form is wider than the text */
 .prose dl dt { font-weight: 600; margin-top: 12px; color: var(--ink); }
 .prose dl dd { margin: 2px 0 0; }
 
