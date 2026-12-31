@@ -7,7 +7,7 @@ The paper says who made the dataset, how AI was used and how it was funded.
 | | |
 |---|---|
 | Dataset name | **Degradis** — a severity-controlled corruption-robustness benchmark for visual document retrievers (the Python package and CLI are still named `docrobust`; the benchmark name is Degradis) |
-| Datasheet version | For the v1.0.0 public release; first prepared 2026-09-06, updated 2026-12-24 |
+| Datasheet version | For the v1.0.0 public release; first prepared 2026-09-06, updated 2026-12-31 |
 | Maintainers / contact | The authors; contact Utkarsh Lal — utkarsh.lal.official1@gmail.com |
 | Dataset repository | [`utkarsh-lal/degradis`](https://huggingface.co/datasets/utkarsh-lal/degradis) on Hugging Face |
 | Code repository | <https://github.com/utkarsh-lal/degradis> |
@@ -51,11 +51,13 @@ Where to find it:
   measurements and the scores of every system.
 - **Zenodo:** the stored score of every query against every page (17.7 GB) and a copy of the code.
 
-Two smaller tests use real documents:
+Three smaller tests use real documents:
 
 - **Real slide families:** 111 groups of earnings slides that reuse one template across quarters (228 queries).
 - **Real captures** (`realcapture/`): scans and photographs of pages made by other teams, with 718 queries on
   Real5-OmniDocBench and 620 on PureDocBench in the paper's results.
+- **Real blur** (5.7): the authors' photographs of 20 printed `tatdqa` pages, out of focus at three strengths, with 120
+  queries. The settings and losses are in `docs/real_blur/`; the photographs are not part of the release.
 
 *Full details: 2.1 to 2.15.*
 
@@ -103,6 +105,8 @@ Two smaller tests use real documents:
 **Compare retrievers on the hard set.** The leaderboard ranks them by mean nDCG@5 under its seven
 heavy conditions: the strongest level of defocus blur, motion blur, ink bleed, rotation, perspective, pixelate and
 resolution loss. Clean nDCG@5, mean R (damaged score divided by clean score) and ViDoRe V1 are shown beside it.
+A new entry needs only the clean hard set and these seven conditions, about 47,000 page images. Models trained on
+damaged pages are ranked separately.
 
 | To | Use |
 |---|---|
@@ -123,7 +127,7 @@ Four rules:
 
 The damage is synthetic and applied one type at a time, the hard set is financial and most pages are in English.
 
-*Full details: 5.1 to 5.6.*
+*Full details: 5.1 to 5.7.*
 
 ## 6. Licences and upkeep
 
@@ -286,6 +290,14 @@ defocus blur s1–s4, and motion blur and ink bleed at s4.
 Five `vidore/colSmol-256M` pilot cells are present in the store and excluded from every
 aggregate. The fp16 score matrices behind this store total 1.9 GB; the archive holds 17.7 GB with
 those of the hard set, the look-alike pages and the clean-JPEG control.
+
+*Three newer visual models* were run after the study. They enter no average over the ten systems and no hypothesis
+test. Their rows for the hard set and the look-alike pages are in `leaderboard/submissions/`.
+
+| Checkpoint | What it ran |
+|---|---|
+| `tencent/EVIE-8B` | Hard set: clean, clean JPEG and the seven heavy conditions. Look-alike pages: clean, clean JPEG, defocus blur s2 and s4. ViDoRe V1: clean |
+| `nvidia/Nemotron-3.5-Embed-8B-BF16`, `UCSC-VLAA/OpenEmbed-9B` | The same without ViDoRe V1 |
 
 **2.3 Does the dataset contain all possible instances or is it a sample?**
 The ViDoRe V1 pages are the complete evaluation set at the pinned revisions after deduplication, and
@@ -745,11 +757,11 @@ environment (its GPL-3.0 code and OpenRAIL-M weights are never vendored).
 
 ---
 
-## Uses (5.1 to 5.6)
+## Uses (5.1 to 5.7)
 
 **5.1 Has the dataset been used for any tasks already?**
-Yes. The paper evaluates the 15 systems in 2.2 and reports six hypotheses: H1 (multi- vs single-vector
-at matched backbone) on ViDoRe V1; H2 (OCR pipelines vs visual retrievers on matched cells), which is
+Yes. The paper evaluates the 15 systems in 2.2, adds three newer visual models on part of the data, and
+reports six hypotheses: H1 (multi- vs single-vector at matched backbone) on ViDoRe V1; H2 (OCR pipelines vs visual retrievers on matched cells), which is
 observed and not tested; and H3–H6 on the financial and look-alike pages. The scripts and result files
 use an earlier numbering:
 
@@ -775,10 +787,10 @@ code repository.
 leaderboard, by mean nDCG@5 under seven heavy conditions: s4 of the seven types whose ΔCER there is above 0.1
 (defocus blur, motion blur, ink bleed, rotation, perspective, pixelate and resolution loss).
 
-| Set | Use it to | Clean nDCG@5 of the 12 visual systems |
+| Set | Use it to | Clean nDCG@5 of the 15 visual systems |
 |---|---|---|
-| **Hard set** (main): 2,942 pages of annual reports (six FY2024 10-K filings) and 2,280 earnings slides (65 quarterly decks), equal weight | compare new retrievers; there is still room to improve | 0.43–0.68 on the reports, 0.57–0.90 on the slides |
-| ViDoRe V1: ten subsets, 6,729 pages | compare with published results; current retrievers find most of its pages easy | 0.79–0.91 |
+| **Hard set** (main): 2,942 pages of annual reports (six FY2024 10-K filings) and 2,280 earnings slides (65 quarterly decks), equal weight | compare new retrievers; there is still room to improve | 0.43–0.72 on the reports, 0.57–0.94 on the slides |
+| ViDoRe V1: ten subsets, 6,729 pages | compare with published results; current retrievers find most of its pages easy | 0.79–0.92 (13 systems) |
 | Look-alike pages: 1,600 | test whether a retriever reads printed values (3.9) | within-family accuracy 0.125–0.994, chance 0.125 |
 
 On the hard set, the strongest defocus blur leaves the ten full-grid systems 10% of their nDCG@5
@@ -807,7 +819,7 @@ the experiments planned in 7.7.
   and real damage is 0.88 [0.61, 0.95] with our 718 queries, 0.72 [0.49, 0.86] with the 119 that only the BM25 test
   removed added back, 0.37 [0.24, 0.79] on the 371 that repeat at most three words in a row from their page, and
   0.44 [0.19, 0.86] on PureDocBench. The first eight of the 12 systems lie within 0.008 of each other in mean R.
-- The corpus skews English (8/10 ViDoRe V1 subsets), the hard set is financial only, and the evaluated retrievers concentrate on
+- The corpus skews English (8/10 ViDoRe V1 subsets), the hard set is financial only, chosen for its many tables and charts, and the evaluated retrievers concentrate on
   Qwen-VL backbones; the calibration engine and the Tesseract pack are script-biased
   (English; Latin script) and the panel covers 7/10 subsets. Mitigations used in the
   paper: per-subset bands, macro-averaging, matched-backbone contrasts.
@@ -841,13 +853,53 @@ H6; everything else it reports is exploratory, with Benjamini–Hochberg correct
 | 5.1, stability | r lies between −0.423 (without blur) and −0.703 (without the geometric types) when one damage family is left out on ViDoRe V1. Without rotation and perspective, SSIM reaches +0.503, still less than ΔCER (−0.703). With each of the 48 conditions as one cluster, the 95% interval is [−1.00, −0.15] on ViDoRe V1 and stays below −0.46 on the hard set. |
 | 5.2, H3 | ΔCER at s4 on the annual reports and on ViDoRe V1: defocus blur 0.797 and 0.788, motion blur 0.815 and 0.859, ink bleed 0.644 and 0.720. Defocus blur at s4 costs 96.4% on the slides. The difference in R is −0.457. H3 tests defocus blur only; motion blur and ink bleed are exploratory. |
 | 5.2, H4 | The differences in R are −0.163 [−0.225, −0.102] at defocus s3 and −0.140 [−0.215, −0.064] at motion blur s4. The table group has a table label and no chart label (157 queries), the text group only a text label (132); the 20 queries with a chart label are in neither. When a query counts under every label it has (173 and 291), the differences are −0.070 and −0.066. |
-| 5.3, H6 | 4 of the 8 multi-vector systems go in the predicted direction. The rank correlations with the real slide families leave out the one query that our hand check found wrong (3.4). |
-| 5.3, two newer models | `nvidia/Nemotron-3.5-Embed-8B-BF16` and `UCSC-VLAA/OpenEmbed-9B` were run after the study. They enter no average over the ten systems and no hypothesis test. Each first matched its published nDCG@10 on the clean annual reports (0.662 against 0.661, and 0.643 against 0.642). Look-alike accuracy: Nemotron 0.263 [0.246, 0.280] with pages at 1,540 pixels and 0.234 [0.218, 0.251] at its default of 1,120; OpenEmbed 0.144 [0.139, 0.148]. |
+| 5.3, H5 | Under defocus blur at s4, the eight multi-vector systems of the study reach a within-family accuracy of 0.13–0.24, and the newer EVIE-8B 0.30. BM25 over Surya's text reaches 0.16. |
+| 5.3, H6 | 4 of the 8 multi-vector systems go in the predicted direction. |
+| 5.3, when one vector is enough | The accuracy on the look-alike pages and on the real slides ranks the systems only partly alike: Spearman 0.56 [0.13, 0.75] for the 12 visual systems and 0.13 [−0.16, 0.24] for all 15 systems, without the one query that our hand check found wrong (3.4). |
+| Table 3, three newer models | EVIE-8B, Nemotron 3.5 and OpenEmbed-9B (2.2), in this order. Each first matched its published nDCG@10 on the clean annual reports (0.737 against 0.737, 0.662 against 0.661, and 0.643 against 0.642). nDCG@5 on the hard set is 0.830, 0.763 and 0.699 on clean pages and 0.615, 0.433 and 0.510 under the seven heavy conditions (R 0.748, 0.577 and 0.740). Look-alike accuracy at the default page size is 0.965, 0.232 and 0.143. An earlier run gave Nemotron 0.263 [0.246, 0.280] with pages at 1,540 pixels and 0.234 [0.218, 0.251] at its default of 1,120, and OpenEmbed 0.144 [0.139, 0.148]. |
 | 5.4, H2 | Tesseract→BM25 loses 11.3 points without the two French subsets, which it read with its English pack. The swap of the engine compares the 49 (subset, condition) pairs that both engines ran, 48 of them in English. On arxivqa, BM25 starts near the floor. We did not rerun the engines of the two earlier studies, and other differences between the studies are uncontrolled. |
+| 5.5, real captures | In each condition, 98.1–99.2% of the captures fall at or below the band table's highest mean ΔCER (0.859, motion blur at s4). Photographs of photocopies on PureDocBench lose 3%, against 13% expected, but on only 49 pages. With queries copied word for word from the page text, warped pages and uneven light on Real5-OmniDocBench also miss the tolerance of 5 points. Nemotron 3.5 builds on a Mistral model, like one of the two query writers; it was not run on these captures. |
+| 5.5, real blur | See 5.7. |
 | 7, Limitations: beyond finance | The hard set is financial only. We therefore also ran the seven heavy conditions on the HR set of ViDoRe V3 (14 EU labour reports, 1,110 pages, 318 English queries, CC BY 4.0) with four systems. They lose 17.1% [15.3, 19.0] of their clean nDCG@5 on average, against 31.1% on the annual reports and 13.8% on ViDoRe V1. By system: ColModernVBERT 29.6%, ColQwen2.5 18.2%, Tomoro-ColQwen3-8B 11.1%, DSE 9.6%. The clean pages are about as hard as the annual reports (mean nDCG@5 0.556 against 0.568), and the damage makes them about as hard to read (mean ΔCER 0.51 against 0.54, 25 pages each). We did not test why the loss is smaller. We used ViDoRe's queries and labels without checking them by hand. The HR set is not part of Degradis and enters no average and no hypothesis test. |
 
 *Sources:* the paper;
 `docs/calibration/CALIBRATION_REPORT.md` §4, §6; `LICENSING.md`.
+
+**5.7 How was the real blur test done?**
+The real captures have no blur, so the authors ran a small test of their own. They printed 20 English pages of `tatdqa`
+(120 queries) and photographed each with one phone, a Google Pixel 9 Pro XL: once sharp and three times out of focus
+(light, medium, strong). Each photograph was straightened, set to the size of its clean page and put in its place among
+the 277 pages of the subset. The real loss is the drop of nDCG@5 from the sharp photograph to the blurred one.
+
+*How the blur levels were set.* Two authors worked separately, one round each. Beside each of the 60 blurred photographs,
+they moved a slider that adds our synthetic focus blur to the clean page, in steps of half a pixel and from scattered
+starting points, until both showed equal damage. They could see which strength a photograph had. The second author knew
+neither the settings nor the result of the first, and no setting was changed after a score was seen. The synthetic loss is
+measured on pages blurred at the mean of the two settings.
+
+| All 15 visual systems | Light | Medium | Strong |
+|---|---:|---:|---:|
+| Blur radius in pixels: author 1 / author 2 / mean | 3.2 / 3.4 / 3.3 | 4.3 / 4.5 / 4.4 | 7.4 / 8.3 / 7.8 |
+| Reading error of the photographs (ΔCER) | 0.028 | 0.222 | 0.772 |
+| **Real loss**, % | 2.4 [0.8, 4.3] | 8.6 [5.0, 12.5] | 52.8 [40.5, 65.7] |
+| **Synthetic loss** at the mean setting, % | 0.9 [−1.3, 2.9] | 6.1 [2.7, 10.0] | 50.5 [38.3, 63.6] |
+| Synthetic loss at the setting of author 1 / author 2, % | 0.4 / 1.7 | 5.2 / 8.0 | 41.3 / 59.1 |
+| Real minus synthetic, points | 1.6 [0.2, 3.4] | 2.4 [−0.5, 5.5] | 2.4 [−9.0, 13.9] |
+| Average miss for a single system, points | 2.7 | 5.7 | 13.1 |
+| Ten full-grid systems: real / synthetic loss, % | 3.5 / 2.6 | 11.1 / 9.9 | 57.1 / 55.4 |
+| Planned test: synthetic loss at the radius read with a ruler, % | 1.9 | 22.4 | 74.6 |
+
+*The planned test.* Two rules were fixed before any photograph was searched. The trend holds: more blur costs more, and the
+step from medium to strong is the largest. The second rule, a synthetic loss within 10 points of the real one at the radius
+read with a printed ruler, is missed at medium and strong blur. At that radius, our pages are harder to read than the
+photographs (docTR error 0.64 against 0.24 at medium blur). Matching by eye was added after these results were known, and
+averaging all 15 systems instead of ten was decided after the scores were seen.
+
+*Limits.* The test covers 20 English pages and one phone. At strong blur, the two authors lie on either side of the
+photographs. Real blur varies a little across a page, and ours is the same everywhere.
+
+*Sources:* `docs/real_blur/settings.csv` (radius for each photograph) and `docs/real_blur/losses.csv` (loss of each system,
+as a share of its nDCG@5).
 
 ---
 
@@ -998,7 +1050,7 @@ Version 2 will add new parts beside the existing ones. The pages and scores of v
 
 1. **Combined damage.** It starts with `dim_scan`, whose pages can already be made; its retrieval evaluation has not
    been run.
-2. **Real photographs with blur.** Neither real-capture set has a blur condition.
+2. **Real photographs with blur.** Neither real-capture set has a blur condition; a first test on 20 pages is in 5.7.
 3. **Hard pages outside finance.**
 4. **More languages.**
 

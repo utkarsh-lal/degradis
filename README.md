@@ -13,7 +13,7 @@ Degradis corrupts the *indexed page images* of 13,551 pages (a hard set of annua
 slides, ten ViDoRe V1 subsets and generated look-alike pages) with 12 corruption
 types (five families) at four calibrated severities, and evaluates visual document
 retrievers (ColPali / ColQwen family, DSE, GME, jina-embeddings-v4, Qwen3-VL retrievers,
-Nemotron-ColEmbed, Tomoro-ColQwen3) head-to-head with OCR pipelines on identical
+Nemotron-ColEmbed, Tomoro-ColQwen3 and three newer models) head-to-head with OCR pipelines on identical
 corruptions. Every severity ladder is validated against a held-out OCR engine's
 character-error rate, every corrupted image regenerates from a published
 seed and checksum (bit-identically within a platform class; see the loader-tier note), and every published number is recomputable from persisted fp16 score
@@ -28,7 +28,8 @@ matrices.
 > [`10.5281/zenodo.24406003`](https://doi.org/10.5281/zenodo.24406003) on Zenodo.
 > **Leaderboard:** <https://utkarsh-lal.github.io/degradis/>. **Compare new retrievers on the hard set** (annual reports and
 > earnings slides): it sets the main ranking, by mean nDCG@5 under the seven heavy conditions (level 4 of the types that
-> make text hardest to read). To add a model, see [CONTRIBUTING.md](CONTRIBUTING.md).
+> make text hardest to read). A new entry needs about 47,000 page images: the hard set, clean and under these seven
+> conditions. To add a model, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Public contact: **utkarsh.lal.official1@gmail.com** (questions, additions, takedown and
 opt-out requests — see [Takedown and opt-out](#takedown-and-opt-out)).
@@ -387,6 +388,10 @@ A full run needs a GPU. It downloads the captures from their own datasets and pr
 research use only, not for commercial use; the PureDocBench part is under CC BY 4.0
 ([`LICENSING.md`](LICENSING.md), section 2.1).
 
+**Real blur.** These captures have no blur, so the authors photographed 20 printed pages out of focus at three strengths.
+Two authors matched our synthetic blur to each photograph by eye; at the mean of their settings, its loss lies within 3
+points of the real one, on average over the 15 visual systems (datasheet, section 5.7).
+
 ---
 
 ## System roster
@@ -416,6 +421,16 @@ commits (first 7 shown).
 | Surya → BM25 | `ocr/bm25-surya` | — (sparse, 0 params) | text | reduced, 6 subsets + 2 tabfquad cells (S6) | 152 | Surya code GPL-3.0, weights OpenRAIL-M; bm25s MIT |
 | Surya → BGE-M3 | `ocr/bge-m3-surya` (`BAAI/bge-m3` @ 5617a9f) | BGE-M3 (0.6B, text) | dense | reduced (S6) | 152 | BGE-M3 MIT; Surya as above |
 | ColSmol-256M *(pilot)* | `vidore/colSmol-256M` | 256M (SmolVLM family) | multi | 5 pilot cells | 5 | MIT — retained in the store, excluded from every aggregate |
+
+Three newer visual models ran after the study, on the clean pages and the seven heavy conditions of the hard set and on
+part of the look-alike pages. They enter no average and no hypothesis test. Their rows are in
+[`leaderboard/submissions/`](leaderboard/submissions/), not in the frozen store.
+
+| Row | Checkpoint @ revision | Backbone (size) | Vectors | License class |
+|---|---|---|---|---|
+| EVIE-8B | `tencent/EVIE-8B` @ cdc8f60 | Qwen3.5-9B (8B) | multi | Apache-2.0 |
+| OpenEmbed-9B | `UCSC-VLAA/OpenEmbed-9B` @ ff30290 | Qwen3.5-9B-Base (8B) | single | CC BY-NC 4.0 |
+| Nemotron 3.5 | `nvidia/Nemotron-3.5-Embed-8B-BF16` @ a9e9f4e | Ministral-3-8B (8B) | single | OpenMDW-1.1 |
 
 Backbone generation is a designed axis: a matched Qwen2-VL-2B triplet (ColQwen2 multi vs.
 DSE and GME single), jina-v4's two readouts of one checkpoint (the strictest architecture

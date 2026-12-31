@@ -147,7 +147,7 @@ Each folder has a `NOTICE.md` with its terms and credits.
 
 Every row in the roster is **inference-only**: Degradis publishes scores, never weights,
 embeddings or fine-tuned derivatives. Score publication was verified permissible for every
-checkpoint at the dated audit (2026-07-02; Nemotron and Tomoro 2026-07-08):
+checkpoint at the dated audit (2026-07-02; Nemotron-ColEmbed and Tomoro 2026-07-08; the three newer models 2026-12-31):
 
 | Row | Checkpoint | License class | Notes |
 |---|---|---|---|
@@ -163,6 +163,9 @@ checkpoint at the dated audit (2026-07-02; Nemotron and Tomoro 2026-07-08):
 | Nemotron-ColEmbed-v2 | `nvidia/llama-nemotron-colembed-vl-3b-v2` | NVIDIA Non-Commercial (ungated) | no anti-benchmarking clause: evaluation and score publication permitted; no fine-tuning or derivatives |
 | Nemotron's backbone (not a result row) | `meta-llama/Llama-3.2-3B` (language model) with the `google/siglip2-giant-opt-patch16-384` vision encoder, inside the Nemotron checkpoint (`src/docrobust/retrieval/nemo_colembed.py`) | the base models' own licences (Meta's Llama 3.2 terms for the language model) | reached only through NVIDIA's checkpoint; Degradis ships no weights and changes neither licence |
 | Tomoro-ColQwen3-8B | `TomoroAI/tomoro-colqwen3-embed-8b` | Apache-2.0 | reduced-grid reference row |
+| EVIE-8B | `tencent/EVIE-8B` | Apache-2.0 | permissive |
+| OpenEmbed-9B | `UCSC-VLAA/OpenEmbed-9B` | CC BY-NC 4.0 (weights); base Qwen3.5-9B-Base Apache-2.0 | weights for non-commercial use only; the model page states no limit on publishing scores |
+| Nemotron 3.5 | `nvidia/Nemotron-3.5-Embed-8B-BF16` | OpenMDW-1.1; base Ministral-3-8B Apache-2.0 | commercial and non-commercial use; the model page states no limit on publishing scores |
 | ColSmol-256M (pilot, outside all aggregates) | `vidore/colSmol-256M` | MIT | five retained pilot cells |
 
 **Licences of outputs.** CC-BY-4.0 covers Degradis's own measurements: the score matrices,
