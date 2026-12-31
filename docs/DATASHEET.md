@@ -35,7 +35,7 @@ type (`dim_scan`) is measured but not used in retrieval.
 
 | Set | Pages | Queries | What it holds |
 |---|---:|---:|---|
-| **Hard set** | 5,222 | 1,361 | 2,942 pages from annual reports (six FY2024 10-K filings) and 2,280 earnings slides (65 quarterly decks) |
+| **Hard set** | 5,222 | 1,361 | 2,942 pages from annual reports (the FY2024 10-K filings of six US banks) and 2,280 earnings slides (65 quarterly decks of IBM, 2008 to 2024) |
 | **ViDoRe V1** | 6,729 | 3,943 | Ten subsets of an existing benchmark: reports, scanned documents, tables, infographics and scientific figures; eight in English, two in French |
 | **Look-alike pages** | 1,600 | 4,800 | Generated business pages in 200 families of eight; the pages of a family differ only in their printed values |
 | **Total** | **13,551** | **10,104** | |
@@ -714,6 +714,29 @@ never through equal indices:
 | s3 | 0.0029 (bad_photocopy) | 0.0226 | 0.6069 (rotation) | ≈211× |
 | s4 | 0.0063 (bad_photocopy) | 0.1056 | 0.8592 (motion_blur) | ≈136× |
 
+*How hard each type of damage makes a page to read.* ΔCER is roughly the share of characters that the OCR engine gets
+wrong because of the damage. 0 means that the page reads as well as before, and close to 1 means that almost no text can
+be read. The table shows the mildest level (s1) and the strongest (s4) of every type:
+
+| Type of damage | ViDoRe V1, mildest | ViDoRe V1, strongest | Hard set, mildest | Hard set, strongest |
+|---|---:|---:|---:|---:|
+| defocus blur | 0.025 | 0.788 | 0.113 | 0.870 |
+| motion blur | 0.021 | 0.859 | 0.035 | 0.906 |
+| ink bleed | 0.011 | 0.720 | 0.021 | 0.770 |
+| pixelate | 0.008 | 0.153 | 0.017 | 0.433 |
+| resolution loss | 0.007 | 0.106 | 0.016 | 0.338 |
+| rotation | 0.224 | 0.685 | 0.311 | 0.690 |
+| contrast | 0.010 | 0.059 | 0.011 | 0.030 |
+| perspective | 0.059 | 0.342 | 0.097 | 0.367 |
+| brightness | 0.010 | 0.031 | 0.009 | 0.020 |
+| shadow lighting | 0.005 | 0.009 | 0.007 | 0.013 |
+| bad photocopy | 0.001 | 0.006 | 0.001 | 0.005 |
+| JPEG | 0.006 | 0.019 | 0.011 | 0.032 |
+
+Each value is a mean over sample pages: 175 from ViDoRe V1, and 50 from the hard set (25 report pages and 25 slides).
+Pixelate and resolution loss are much higher on the hard set, because slides are small images and their text becomes
+unreadable sooner.
+
 Known covariate limits: MS-SSIM is uninformative for the geometric family (ΔCER
 orders it decisively); the fixed-pixel-parameter policy makes small-glyph crops
 (tabfquad) sit ≈1–2 rungs harsher for blur/pixelate/resolution types and weaker for
@@ -848,6 +871,8 @@ H6; everything else it reports is exploratory, with Benjamini–Hochberg correct
 |---|---|
 | 3, Calibration | With docTR's page-straightening setting, rotation adds a ΔCER of only 0.03–0.04 at s1–s3. Pixelate at s4 adds 0.17 on the annual reports, against 0.69 on the slides and 0.15 on ViDoRe V1. |
 | 4, Qwen3-VL-Embedding | It runs with the default instruction of its checkpoint, "Represent the user's input."; its model page recommends an instruction written for the task. Clean nDCG@5 on ViDoRe V1 is 0.786, and its authors report 84.4 in their paper without naming the measure. We later ran it with a search instruction, "Find a screenshot that is relevant to the user's question.", on part of the data. Clean nDCG@5 rises by 4 to 8 points on the four subsets tested. On the hard set, nDCG@5 under the seven heavy conditions is 0.454 instead of 0.365 and R is 0.692 instead of 0.619; look-alike accuracy is 0.135 instead of 0.145. These later scores enter no average and no test. Without this system no hypothesis changes its verdict, and the mean loss under the seven heavy conditions is 40% instead of 39% on the hard set and 13% instead of 12% on ViDoRe V1. |
+| 4, same backbone, different page size | Each model reads a page at its own default size limit: ColQwen2 up to 0.6 megapixels, GME 1.0 and DSE 2.0. So ColQwen2's lead on the look-alike pages (0.40, against 0.13 for the other two) does not come from a larger image. The two jina-v4 readouts use the same image. |
+| 4, clean scores and R | The damaged pages are saved as JPEG, and saving a page as JPEG can change a score even without damage. So the clean pages of the hard set and the look-alike pages were scored twice: as the original and saved as JPEG. The clean scores use the original. R uses the JPEG version, so it shows the effect of the damage alone. For 12 of the 15 visual systems, the two clean scores differ by about 3% at most. Three systems score higher with JPEG on the hard set: ColQwen2 (0.61 instead of 0.53), DSE (0.63 instead of 0.59) and Qwen3-VL-Embedding (0.60 instead of 0.58). To see how much a system loses, use R. Do not subtract its damaged score from its clean score. |
 | 4, ColPali and ColQwen | ColPali, ColQwen2 and ColQwen2.5 ran with colpali-engine 0.3.17, which no longer adds the prefix "Query: " that these models were trained with. Their clean nDCG@5 on ViDoRe V1 lies within one point of the published values. We did not test the effect of the prefix on damaged pages. |
 | 5.1, loss and OCR error | r = −0.574 covers 4,800 results on ViDoRe V1 and r = −0.776 covers 960 on the hard set, each with the ΔCER of its own subset. SSIM follows ΔCER too. With ΔCER held fixed, the partial correlation of SSIM is −0.249 on ViDoRe V1 (−0.06 without rotation and perspective, which change the pixels most but cost little) and −0.381 on the hard set. With SSIM held fixed, that of ΔCER is −0.572 on ViDoRe V1. |
 | 5.1, stability | r lies between −0.423 (without blur) and −0.703 (without the geometric types) when one damage family is left out on ViDoRe V1. Without rotation and perspective, SSIM reaches +0.503, still less than ΔCER (−0.703). With each of the 48 conditions as one cluster, the 95% interval is [−1.00, −0.15] on ViDoRe V1 and stays below −0.46 on the hard set. |
@@ -856,6 +881,7 @@ H6; everything else it reports is exploratory, with Benjamini–Hochberg correct
 | 5.3, H5 | Under defocus blur at s4, the eight multi-vector systems of the study reach a within-family accuracy of 0.13–0.24, and the newer EVIE-8B 0.30. BM25 over Surya's text reaches 0.16. |
 | 5.3, H6 | 4 of the 8 multi-vector systems go in the predicted direction. |
 | 5.3, when one vector is enough | The accuracy on the look-alike pages and on the real slides ranks the systems only partly alike: Spearman 0.56 [0.13, 0.75] for the 12 visual systems and 0.13 [−0.16, 0.24] for all 15 systems, without the one query that our hand check found wrong (3.4). |
+| Table 3, close ranks | The ranking comes from 1,361 queries. With other queries, a system's nDCG@5 under heavy damage could easily be about 0.016 higher or lower (95% bootstrap interval). The first six visual systems are far enough apart to keep their order. Within these groups the order could change, so read them as ties: DSE, jina-v4 multi and ColQwen2; ColQwen2.5 and Qwen3-VL-Embedding; Qwen3-VL-Embedding and GME; ColPali and ColModernVBERT. |
 | Table 3, three newer models | EVIE-8B, Nemotron 3.5 and OpenEmbed-9B (2.2), in this order. Each first matched its published nDCG@10 on the clean annual reports (0.737 against 0.737, 0.662 against 0.661, and 0.643 against 0.642). nDCG@5 on the hard set is 0.830, 0.763 and 0.699 on clean pages and 0.615, 0.433 and 0.510 under the seven heavy conditions (R 0.748, 0.577 and 0.740). Look-alike accuracy at the default page size is 0.965, 0.232 and 0.143. An earlier run gave Nemotron 0.263 [0.246, 0.280] with pages at 1,540 pixels and 0.234 [0.218, 0.251] at its default of 1,120, and OpenEmbed 0.144 [0.139, 0.148]. |
 | 5.4, H2 | Tesseract→BM25 loses 11.3 points without the two French subsets, which it read with its English pack. The swap of the engine compares the 49 (subset, condition) pairs that both engines ran, 48 of them in English. On arxivqa, BM25 starts near the floor. We did not rerun the engines of the two earlier studies, and other differences between the studies are uncontrolled. |
 | 5.5, real captures | In each condition, 98.1–99.2% of the captures fall at or below the band table's highest mean ΔCER (0.859, motion blur at s4). Photographs of photocopies on PureDocBench lose 3%, against 13% expected, but on only 49 pages. With queries copied word for word from the page text, warped pages and uneven light on Real5-OmniDocBench also miss the tolerance of 5 points. Nemotron 3.5 builds on a Mistral model, like one of the two query writers; it was not run on these captures. |

@@ -49,8 +49,11 @@
         <div><dt>s1 to s4</dt><dd>The four strengths of each corruption type, from mildest (s1) to strongest (s4).</dd></div>
       </dl>
       <div class="table-wrap" id="t-hard"></div>
-      <p class="note">Clean nDCG@5 is measured on the lossless page. R divides by the clean page stored as JPEG, like the corrupted
-        pages. <strong>Heavy damage</strong> is level s4 of defocus blur, motion
+      <p class="note"><strong>Clean nDCG@5 and R:</strong> the clean score is measured on the original pages. The damaged pages are saved
+        as JPEG, which alone changes the score of a few systems: ColQwen2 scores 0.53 on the original clean pages, but 0.61 on the same
+        pages saved as JPEG. R therefore compares the damaged pages with clean pages saved as JPEG. To see how much a system loses, use R.
+        <strong>Ties:</strong> if two systems are less than about 0.015 apart, treat them as tied, because other queries could reverse
+        their order. <strong>Heavy damage</strong> is level s4 of defocus blur, motion
         blur, ink bleed, rotation, perspective, pixelate and resolution loss: the seven types whose s4 raises the character error of docTR,
         an OCR engine that no system here uses, by more than 0.1. We chose them after the main analysis. D1 and D2 have equal weight. All
         visual systems ran these seven conditions. A dash means that a system did not run the other conditions of that column. Models

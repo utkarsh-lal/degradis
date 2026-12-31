@@ -16,7 +16,7 @@ retrievers (ColPali / ColQwen family, DSE, GME, jina-embeddings-v4, Qwen3-VL ret
 Nemotron-ColEmbed, Tomoro-ColQwen3 and three newer models) head-to-head with OCR pipelines on identical
 corruptions. Every severity ladder is validated against a held-out OCR engine's
 character-error rate, every corrupted image regenerates from a published
-seed and checksum (bit-identically within a platform class; see the loader-tier note), and every published number is recomputable from persisted fp16 score
+seed and checksum (bit-identically within a platform class; see the loader-tier note), and every number of the main study is recomputable from persisted fp16 score
 matrices.
 
 > Degradis was developed under the working name **docrobust**. The Python package, the
@@ -48,7 +48,7 @@ opt-out requests — see [Takedown and opt-out](#takedown-and-opt-out)).
 | Frozen result store | 5,952 (model, subset, condition) rows with full metrics; merge report | `results/merged_v2/` |
 | fp16 score matrices | full query × document score matrix per cell, 1.9 GB for ViDoRe V1 and 15 GB for the financial and look-alike pages, JSON sidecars with provenance stamps | DOI-archived mirror [`10.5281/zenodo.24406003`](https://doi.org/10.5281/zenodo.24406003) |
 | Real-capture check | queries, labels, checksums and the scores of 12 systems for 3,546 real photographs and scans from two public datasets, and the tool that runs a new model on them; no image ships | `realcapture/`, `scripts/run_realcapture.py` |
-| Canonical numbers | every number in the paper, derived from the frozen store with SHA-256 provenance | `docs/paper/canonical_numbers.json` |
+| Canonical numbers | every number of the main study (ViDoRe V1, hard set, look-alike pages), with SHA-256 provenance. The later tests have their own files: real captures in `realcapture/`, real blur in `docs/real_blur/`, the three newer models in `leaderboard/submissions/` | `docs/paper/canonical_numbers.json` |
 | Retrieval harness | 15 result rows (12 visual rows from 11 checkpoints + 3 OCR rows), pinned revisions, persist-first scoring | `src/docrobust/retrieval/` |
 | Datasheet, licensing, citation | Gebru et al. datasheet; tiered licensing with takedown; CFF citation | `docs/DATASHEET.md`, `LICENSING.md`, `CITATION.cff` |
 
@@ -450,7 +450,7 @@ module's `MODEL_SPECS` and summarized in `LICENSING.md`.
 | Merge report | `results/merged_v2/merge_report.json` | row/matrix collapse and coverage accounting for the freeze: 3,824 rows in → 5,952 out, 2,174 rows synthesized from persisted matrices, 0 conflicts |
 | Duplicate-cell accounting | `docs/paper/raw/merge_v2_dedup_report.json` | the 193 cells that had more than one persisted matrix copy (`dup_count`; per-cell copies, winner rule and nDCG@5 drift, max 0.0082) and the 297 surplus matrices pruned; mirrored as `dup_disclosure.duplicate_cells` in `canonical_numbers.json` |
 | fp16 score matrices | `results/merged_v2/matrices/<model>/<subset>/<condition>.{npz,json}`; `results/v1_1/matrices/` for the financial and look-alike pages; `results/v1_1_jpeg_control/matrices/` for the clean-JPEG control | 1.9 GB, 15 GB and 0.4 GB; not tracked in git — download from the DOI-archived mirror [`10.5281/zenodo.24406003`](https://doi.org/10.5281/zenodo.24406003) (archives of at most 0.3 GB, named by store and, for the 15 GB store, by system; `archive_index.tsv` in the deposit lists which archive holds each file) |
-| Canonical numbers | `docs/paper/canonical_numbers.json` | every paper number, with the store's SHA-256; builders `docs/paper/build_canonical.py`, `build_registered.py`; `mediation_numbers.json`; `template_collapse_pilot.json` |
+| Canonical numbers | `docs/paper/canonical_numbers.json` | every number of the main study, with the store's SHA-256 (later tests: `realcapture/`, `docs/real_blur/`, `leaderboard/submissions/`); builders `docs/paper/build_canonical.py`, `build_registered.py`; `mediation_numbers.json`; `template_collapse_pilot.json` |
 | Calibration table | `docs/calibration/calibration_table.csv` | 52 (type, severity) aggregates over 175 pages: SSIM, MS-SSIM, held-out docTR ΔCER (mean, std, n) |
 | Calibration raw rows | `docs/calibration/calibration_raw.jsonl` | 9,100 page-level rows (subset, image_id, type, severity, covariates, engine) — per-subset bands derive from these |
 | Band table | `docs/calibration/type_severity_dcer.csv` (held-out ΔCER of every type at every severity — the table the paper calls the band table) and `docs/calibration/band_table.csv` (its per-severity spread); narrative in `docs/calibration/CALIBRATION_REPORT.md` §4 | spread of the 13 type-mean ΔCERs at each nominal severity (min / median / max / IQR; ~136–265× at fixed severity; 31/156 type pairs invert) — the instrument for any cross-type comparison |
