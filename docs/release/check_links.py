@@ -30,7 +30,7 @@ import urllib.request
 from pathlib import Path
 
 URL_RE = re.compile(r"https?://[^\s<>\"'`\\\]\)\}]+")
-DOI_RE = re.compile(r"\b(10\.\d{4,9}/[^\s\"'<>\]\)\}]+)")
+DOI_RE = re.compile(r"\b(10\.\d{4,9}/[^\s\"'`<>\]\)\}]+)")
 PLACEHOLDERS = [
     "TODO-RELEASE-LINKS",
     "[[",
@@ -113,7 +113,7 @@ def main(argv: list[str] | None = None) -> int:
                                 for lineno, tok in find_placeholders(text, legacy_id_ok=args.legacy_id_ok))
         for m in URL_RE.finditer(text):
             urls.setdefault(_clean(m.group(0)), set()).add(str(f))
-        for m in DOI_RE.finditer(text):
+        for m in DOI_RE.finditer(URL_RE.sub(" ", text)):  # bare DOIs; one inside an address is checked as that address
             doi = _clean(m.group(1))
             if "[[" in doi or "NNNN" in doi:
                 continue  # already reported by find_placeholders
