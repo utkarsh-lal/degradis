@@ -88,6 +88,9 @@ docs/pilot/size_survey_real_summary.csv
 docs/pilot/throughput_pilot.csv
 docs/real_blur/losses.csv
 docs/real_blur/settings.csv
+docs/real_captures/README.md
+docs/real_captures/expected_loss.csv
+docs/real_captures/words_lost.csv
 docs/release/PSEUDONYMIZATION_MANIFEST.json
 docs/release/PSEUDONYMIZATION_MANIFEST_PATHS.json
 docs/release/PSEUDONYMIZATION_MANIFEST_V1_1.json

@@ -1,0 +1,16 @@
+pages,words_lost_from,words_lost_to,R,query_page_pairs
+synthetic,0,0.05,0.997113,3655
+synthetic,0.05,0.2,0.996372,1644
+synthetic,0.2,0.5,0.985941,761
+synthetic,0.5,0.75,0.976360,306
+synthetic,0.75,1,0.810370,498
+Real5,0,0.05,0.995420,1333
+Real5,0.05,0.2,0.984832,1437
+Real5,0.2,0.5,0.964521,511
+Real5,0.5,0.75,0.913071,199
+Real5,0.75,1,0.784304,110
+PureDocBench,0,0.05,0.998399,68
+PureDocBench,0.05,0.2,0.997467,128
+PureDocBench,0.2,0.5,0.956134,172
+PureDocBench,0.5,0.75,0.963474,89
+PureDocBench,0.75,1,0.801144,72

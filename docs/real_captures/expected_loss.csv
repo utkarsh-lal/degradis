@@ -1,0 +1,10 @@
+collection,condition,median_dcer,R_observed,R_expected,gap
+Real5-OmniDocBench,scanning,0.037892,0.990379,0.988134,-0.002245
+Real5-OmniDocBench,warping,0.340210,0.971709,0.946949,-0.024761
+Real5-OmniDocBench,screen,0.054515,0.983687,0.986658,0.002970
+Real5-OmniDocBench,illumination,0.187970,0.958884,0.962940,0.004056
+Real5-OmniDocBench,skew,0.604938,0.974180,0.913296,-0.060883
+PureDocBench,phone_of_print,0.266504,0.954756,0.946481,-0.008275
+PureDocBench,phone_of_photocopy,0.240440,0.973190,0.869528,-0.103662
+PureDocBench,phone_of_monitor,0.288115,0.928062,0.946356,0.018294
+PureDocBench,screenshot_compressed,0.099252,0.986758,0.964845,-0.021914
