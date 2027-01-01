@@ -87,6 +87,7 @@ docs/pilot/size_survey_real.csv
 docs/pilot/size_survey_real_summary.csv
 docs/pilot/throughput_pilot.csv
 docs/real_blur/losses.csv
+docs/real_blur/ndcg.csv
 docs/real_blur/settings.csv
 docs/real_captures/README.md
 docs/real_captures/expected_loss.csv

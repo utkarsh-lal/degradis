@@ -714,9 +714,10 @@ never through equal indices:
 | s3 | 0.0029 (bad_photocopy) | 0.0226 | 0.6069 (rotation) | ≈211× |
 | s4 | 0.0063 (bad_photocopy) | 0.1056 | 0.8592 (motion_blur) | ≈136× |
 
-*How hard each type of damage makes a page to read.* ΔCER is roughly the share of characters that the OCR engine gets
-wrong because of the damage. 0 means that the page reads as well as before, and close to 1 means that almost no text can
-be read. The table shows the mildest level (s1) and the strongest (s4) of every type:
+*How hard each type of damage makes a page to read.* ΔCER compares what the OCR engine docTR reads on the damaged page
+with what it reads on the clean page. It is roughly the share of characters that change: 0 means no change, and close to
+1 means that almost nothing is read correctly anymore. The table shows the mildest level (s1) and the strongest (s4) of
+every type:
 
 | Type of damage | ViDoRe V1, mildest | ViDoRe V1, strongest | Hard set, mildest | Hard set, strongest |
 |---|---:|---:|---:|---:|
@@ -733,9 +734,12 @@ be read. The table shows the mildest level (s1) and the strongest (s4) of every 
 | bad photocopy | 0.001 | 0.006 | 0.001 | 0.005 |
 | JPEG | 0.006 | 0.019 | 0.011 | 0.032 |
 
-Each value is a mean over sample pages: 175 from ViDoRe V1, and 50 from the hard set (25 report pages and 25 slides).
-Pixelate and resolution loss are much higher on the hard set, because slides are small images and their text becomes
-unreadable sooner.
+- Rotation and perspective look worse here than they are. Their ΔCER also counts words that docTR reads in a different
+  order, so it overstates how unreadable the page is.
+- Pixelate and resolution loss are higher on the hard set because of the slides (0.69 and 0.54 at the strongest level),
+  which are smaller images. The report pages (0.17 and 0.14) stay close to ViDoRe V1.
+- Each value is a mean over sample pages: 175 from ViDoRe V1 (25 from each of seven subsets) and 50 from the hard set (25
+  report pages and 25 slides).
 
 Known covariate limits: MS-SSIM is uninformative for the geometric family (ΔCER
 orders it decisively); the fixed-pixel-parameter policy makes small-glyph crops
@@ -837,11 +841,25 @@ the experiments planned in 7.7.
   real damage: the losses it measures are small on average (1–4%), and Real5-OmniDocBench's makers retook
   captures that were unreadable. Its queries, labels and scores are in `realcapture/` (2.2).
 - The predicted losses do not depend on which queries are used: no gap between observed and predicted R moves by more
-  than 0.007 on Real5-OmniDocBench (0.005 without the BM25 test, as in the paper). The order of the systems does, so
-  read the leaderboard, which uses synthetic damage, with this in mind. The rank agreement (Spearman) between synthetic
-  and real damage is 0.88 [0.61, 0.95] with our 718 queries, 0.72 [0.49, 0.86] with the 119 that only the BM25 test
-  removed added back, 0.37 [0.24, 0.79] on the 371 that repeat at most three words in a row from their page, and
-  0.44 [0.19, 0.86] on PureDocBench. The first eight of the 12 systems lie within 0.008 of each other in mean R.
+  than 0.007 on Real5-OmniDocBench (0.005 without the BM25 test, as in the paper).
+- *Does the leaderboard's order hold on real pages?* Largely. The leaderboard ranks by nDCG@5 under heavy synthetic
+  damage. We compared this order with the order by nDCG@5 on real damaged pages (Spearman's rank correlation: 1 means
+  the same order, 0 means no relation; the intervals redraw the pages):
+
+  | Real pages | Systems | Leaderboard's order | Order by clean ViDoRe V1 scores, 12 systems |
+  |---|---:|---:|---:|
+  | Real5-OmniDocBench | 12 | 0.88 [0.87, 0.92] | 0.92 |
+  | PureDocBench | 12 | 0.95 [0.73, 0.97] | 0.87 |
+  | Our photographs, light blur | 15 | 0.67 [0.43, 0.84] | 0.87 |
+  | Our photographs, medium blur | 15 | 0.85 [0.60, 0.88] | 0.88 |
+  | Our photographs, strong blur | 15 | 0.74 [0.52, 0.84] | 0.72 |
+
+  Clean scores order the systems about as well or better. So these pages confirm the leaderboard's order, but do not show
+  that damaged pages rank systems better than clean ones.
+- *The order by R is less stable*, because most systems lose little on real scans and photographs: the first eight of the
+  12 systems lie within 0.008 of each other in mean R. The rank agreement of R between synthetic and real damage is 0.88
+  [0.61, 0.95] with our 718 queries, 0.72 [0.49, 0.86] with the 119 that only the BM25 test removed added back, 0.37
+  [0.24, 0.79] on the 371 that repeat at most three words in a row from their page, and 0.44 [0.19, 0.86] on PureDocBench.
 - The corpus skews English (8/10 ViDoRe V1 subsets), the hard set is financial only, chosen for its many tables and charts, and the evaluated retrievers concentrate on
   Qwen-VL backbones; the calibration engine and the Tesseract pack are script-biased
   (English; Latin script) and the panel covers 7/10 subsets. Mitigations used in the
@@ -884,7 +902,7 @@ H6; everything else it reports is exploratory, with Benjamini–Hochberg correct
 | Table 3, close ranks | The ranking comes from 1,361 queries. With other queries, a system's nDCG@5 under heavy damage could easily be about 0.016 higher or lower (95% bootstrap interval). The first six visual systems are far enough apart to keep their order. Within these groups the order could change, so read them as ties: DSE, jina-v4 multi and ColQwen2; ColQwen2.5 and Qwen3-VL-Embedding; Qwen3-VL-Embedding and GME; ColPali and ColModernVBERT. |
 | Table 3, three newer models | EVIE-8B, Nemotron 3.5 and OpenEmbed-9B (2.2), in this order. Each first matched its published nDCG@10 on the clean annual reports (0.737 against 0.737, 0.662 against 0.661, and 0.643 against 0.642). nDCG@5 on the hard set is 0.830, 0.763 and 0.699 on clean pages and 0.615, 0.433 and 0.510 under the seven heavy conditions (R 0.748, 0.577 and 0.740). Look-alike accuracy at the default page size is 0.965, 0.232 and 0.143. An earlier run gave Nemotron 0.263 [0.246, 0.280] with pages at 1,540 pixels and 0.234 [0.218, 0.251] at its default of 1,120, and OpenEmbed 0.144 [0.139, 0.148]. |
 | 5.4, H2 | Tesseract→BM25 loses 11.3 points without the two French subsets, which it read with its English pack. The swap of the engine compares the 49 (subset, condition) pairs that both engines ran, 48 of them in English. On arxivqa, BM25 starts near the floor. We did not rerun the engines of the two earlier studies, and other differences between the studies are uncontrolled. |
-| 5.5, real captures | In each condition, 98.1–99.2% of the captures fall at or below the band table's highest mean ΔCER (0.859, motion blur at s4). Photographs of photocopies on PureDocBench lose 3%, against 13% expected, but on only 49 pages. With queries copied word for word from the page text, warped pages and uneven light on Real5-OmniDocBench also miss the tolerance of 5 points. Nemotron 3.5 builds on a Mistral model, like one of the two query writers; it was not run on these captures. The expected losses of Table 4 and the losses by share of lost words are in `docs/real_captures/`. |
+| 5.5, real captures | In each condition, 98.1–99.2% of the captures fall at or below the band table's highest mean ΔCER (0.859, motion blur at s4). Photographs of photocopies on PureDocBench lose 3%, against 13% expected, but on only 49 pages. With queries copied word for word from the page text, warped pages and uneven light on Real5-OmniDocBench also miss the tolerance of 5 points. Nemotron 3.5 builds on a Mistral model, like one of the two query writers; it was not run on these captures. For skewed photographs, the gap is 6.1 points with the calibrated ΔCER as the guide and 1.9 points with each page's own synthetic damage of the closest type, mostly rotation. The expected losses of Table 4 and the losses by share of lost words are in `docs/real_captures/`. |
 | 5.5, real blur | See 5.7. |
 | 7, Limitations: beyond finance | The hard set is financial only. We therefore also ran the seven heavy conditions on the HR set of ViDoRe V3 (14 EU labour reports, 1,110 pages, 318 English queries, CC BY 4.0) with four systems. They lose 17.1% [15.3, 19.0] of their clean nDCG@5 on average, against 31.1% on the annual reports and 13.8% on ViDoRe V1. By system: ColModernVBERT 29.6%, ColQwen2.5 18.2%, Tomoro-ColQwen3-8B 11.1%, DSE 9.6%. The clean pages are about as hard as the annual reports (mean nDCG@5 0.556 against 0.568), and the damage makes them about as hard to read (mean ΔCER 0.51 against 0.54, 25 pages each). We did not test why the loss is smaller. We used ViDoRe's queries and labels without checking them by hand. The HR set is not part of Degradis and enters no average and no hypothesis test. |
 
@@ -925,7 +943,7 @@ averaging all 15 systems instead of ten was decided after the scores were seen.
 photographs. Real blur varies a little across a page, and ours is the same everywhere.
 
 *Sources:* `docs/real_blur/settings.csv` (radius for each photograph) and `docs/real_blur/losses.csv` (loss of each system,
-as a share of its nDCG@5).
+as a share of its nDCG@5); `docs/real_blur/ndcg.csv` (nDCG@5 of each system on the 120 queries).
 
 ---
 
