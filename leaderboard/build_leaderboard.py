@@ -8,6 +8,7 @@ Standard library only (Python 3.11 or newer), so it runs the same on a laptop an
     python leaderboard/build_leaderboard.py --summary summary.md   also write a Markdown summary (CI job summary)
     python leaderboard/build_leaderboard.py new my-retriever --model-id org/my-retriever \\
         --results results/results.jsonl                         start a submission folder from a harness run
+    python leaderboard/build_leaderboard.py unpack submission.json   turn the file of `degradis submit` into a folder
 
 Every metric follows the paper's definitions (docs/paper/build_canonical.py):
   R                 nDCG@5 under a corruption divided by clean nDCG@5 on the same subset.
@@ -27,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import functools
 import json
 import math
 import os
@@ -69,6 +71,8 @@ CLEAN_JPEG = GRID["hard_split"]["clean_baseline"]
 # main ranking needs; "reduced" and "full" only fill the side columns that average over more conditions.
 NEEDED = {"main": HEAVY, "reduced": CONDS_S24, "full": CONDS}
 NEEDED_LOOKALIKE = {"main": ["defocus_blur:2", "defocus_blur:4"], "reduced": CONDS_S24, "full": CONDS}
+PARTS = {"hard": list(HARD), "vidore": list(V1), "lookalike": [TC]}
+LEVELS = ("main", "reduced", "full")  # each level holds the conditions of the one before
 ALL_SUBSETS = {**V1, **HARD, TC: {k: GRID["lookalike"][k] for k in ("n_queries", "n_docs", "upstream_revision")}}
 
 KINDS = {"visual", "ocr"}
@@ -81,6 +85,13 @@ REALCAPTURE = ROOT / "realcapture"  # the real scans and photos, and the scores 
 SLUG = re.compile(r"^[a-z0-9][a-z0-9.-]{1,62}$")
 REV = re.compile(r"^[0-9a-f]{40}$")
 MAX_RESULTS_BYTES = 8_000_000
+MAX_PACKED_BYTES = 25_000_000  # GitHub's own limit for a file in a form
+ANSWER_KEY = LB / "answer_key.json"  # which pages answer which question, as numbers (tools/build_answer_key.py)
+RANK_CONDS = ["clean", CLEAN_JPEG, *HEAVY]  # the hard-set conditions behind the main ranking
+LOOKALIKE_KEYS = {"clean": "clean", "defocus_blur:2": "defocus_s2", "defocus_blur:4": "defocus_s4"}
+# Types whose pages can differ by one gray level on another kind of machine (docs/DATASHEET.md 4.4; docrobust.cli)
+MAY_DIFFER = {"bad_photocopy", "defocus_blur", "motion_blur", "shadow_lighting", "perspective", "resolution_loss", "rotation"}
+PACK_FORMAT = "degradis-submission-1"
 
 
 class Problems:
@@ -112,6 +123,39 @@ def paper_rows():
             if key in out:
                 raise SystemExit(f"duplicate row in the frozen stores: {key}")
             out[key] = float(r["metrics"]["ndcg@5"])
+    return out
+
+
+def needed(part, level):
+    """The conditions a part needs at a level."""
+    return ["clean", *([] if part == "vidore" else [CLEAN_JPEG]),
+            *(NEEDED_LOOKALIKE if part == "lookalike" else NEEDED)[level]]
+
+
+def part_levels(cells):
+    """part -> the highest level that `cells`, the (subset, condition) pairs of a run, covers completely."""
+    out = {}
+    for part, subsets in PARTS.items():
+        for level in LEVELS:
+            if all((s, c) in cells for s in subsets for c in needed(part, level)):
+                out[part] = level
+    return out
+
+
+def entry_level(cells):
+    """What `grid` must say: the lowest level of the parts that are in the run (the check applies it to all of them)."""
+    return min(part_levels(cells).values(), key=LEVELS.index, default="main")
+
+
+@functools.lru_cache(maxsize=1)
+def known_pages():
+    """(subset, condition) -> the fingerprints of the damaged pages in the published results."""
+    out = {}
+    for path in PAPER_STORES:
+        for r in read_jsonl(path):
+            sha = (r.get("shard") or {}).get("seed_checksum_sha256")
+            if sha:
+                out.setdefault((r["subset"], r["condition"]), set()).add(sha)
     return out
 
 
@@ -269,6 +313,14 @@ def load_submitted_rows(folder, meta, problems):
             if (subset, cond) in nd:
                 problems.add(at, f"duplicate row for {subset} {cond}")
                 continue
+            sha = (r.get("shard") or {}).get("seed_checksum_sha256")
+            known = known_pages().get((subset, cond))
+            if sha and known and sha not in known:
+                if cond.partition(":")[0] in MAY_DIFFER:
+                    meta.setdefault("page_notes", []).append(f"{subset} {cond}")
+                else:
+                    problems.add(at, f"{subset} {cond}: these are not the benchmark's damaged pages (fingerprint differs)")
+                    continue
             nd[(subset, cond)] = v
     need = NEEDED.get(meta.get("grid"), CONDS)
     ran = {s for (s, _) in nd}
@@ -290,6 +342,53 @@ def load_submitted_rows(folder, meta, problems):
             problems.add(where, f"mean clean nDCG@5 on {name} is {clean:.3f}, below the {GRID['clean_sanity_min_ndcg5']} "
                                 "sanity floor: check the run")
     return nd
+
+
+def ndcg5(pages, answers):
+    """nDCG@5 of one question: `pages` best first, `answers` page -> grade (trec_eval's linear gain)."""
+    dcg = sum(answers.get(p, 0) / math.log2(i + 2) for i, p in enumerate(pages[:5]))
+    return dcg / sum(g / math.log2(i + 2) for i, g in enumerate(sorted(answers.values(), reverse=True)[:5]))
+
+
+def recalculate(folder, meta, nd, problems):
+    """Work out the hard-set scores and the look-alike accuracy again from rankings.json, the model's ten best pages per
+    question. True if they are all there and give the submitted numbers; False if the entry has no rankings.json."""
+    path, where = folder / "rankings.json", f"{folder.name}/rankings.json"
+    if not path.is_file():
+        return False
+    before = len(problems.items)
+    if path.stat().st_size > MAX_RESULTS_BYTES:
+        problems.add(where, f"larger than {MAX_RESULTS_BYTES // 1_000_000} MB")
+        return False
+    try:
+        mine = json.loads(path.read_text(encoding="utf-8"))
+        key = json.loads(ANSWER_KEY.read_text(encoding="utf-8"))
+        if mine["model_id"] != meta["model_id"] or mine["revision"] != meta.get("revision", ""):
+            problems.add(where, "made for another model or another revision")
+        for s in HARD:
+            answers, n_docs = key["hard"][s]["answers"], key["hard"][s]["n_docs"]
+            for c in RANK_CONDS:
+                lists = mine["top10"][s][c]
+                if len(lists) != len(answers) or not all(
+                        len(x) == 10 == len(set(x)) and all(type(p) is int and 0 <= p < n_docs for p in x) for x in lists):
+                    problems.add(where, f"{s} {c}: needs ten different page numbers for each of the {len(answers)} questions")
+                    continue
+                v = sum(ndcg5(x, dict(map(tuple, a))) for x, a in zip(lists, answers)) / len(answers)
+                if (s, c) not in nd or abs(v - nd[(s, c)]) > 1e-6:
+                    problems.add(where, f"{s} {c}: the ten best pages give nDCG@5 {v:.6f}, the results say {nd.get((s, c))}")
+        if meta.get("lookalike"):
+            family, answer = key["lookalike"]["families"], key["lookalike"]["answers"]  # [family, place in the family]
+            for c, name in LOOKALIKE_KEYS.items():
+                ranks = mine["lookalike"][c]
+                if len(ranks) != len(answer) or not all(re.fullmatch("[1-8]{8}", x) and "1" in x for x in ranks):
+                    problems.add(where, f"look-alike pages {c}: needs the places of {len(family[0])} pages for each question")
+                    continue
+                v = sum((x[i] == "1") / x.count("1") for x, (_, i) in zip(ranks, answer)) / len(answer)
+                if abs(v - float(meta["lookalike"][name])) > 1e-6:
+                    problems.add(where, f"look-alike pages {c}: the places give {v:.6f}, the form says {meta['lookalike'][name]}")
+    except (KeyError, TypeError, ValueError, AttributeError) as e:
+        problems.add(where, f"not in the format that `degradis submit` writes ({type(e).__name__}: {e})")
+    return len(problems.items) == before
 
 
 # ------------------------------------------------------------------ metrics
@@ -425,6 +524,7 @@ def check_paper(entries, problems):
 
 
 # ------------------------------------------------------------------ output
+PART_NAMES = {"hard": "hard set", "vidore": "ViDoRe V1", "lookalike": "look-alike pages"}
 RANKING = {"main": "main", "trained_on_damage": "trained on damaged pages", "ocr": "OCR pipelines, not ranked"}
 
 
@@ -445,6 +545,36 @@ def summary_md(entries, problems, n_paper):
         lines.append(f"| {e['name']} | {e['verification']} | {RANKING[e['ranking']]} | {fmt(h.get('heavy'))} | {fmt(e['real_captures'])} | {fmt(v.get('heavy'))} | {fmt(v.get('clean'))} | "
                      f"{fmt(v.get('mean_r'))} | "
                      f"{fmt(v.get('mean_r_s24'))} | {fmt(v.get('r_defocus_s4'))} | {fmt(v.get('retr_mce'))} |")
+    return "\n".join(lines) + "\n"
+
+
+def about_md(slug, entries, problems):
+    """What the check says about one entry, for its submitter."""
+    if problems.items:  # all of them: without this entry there are none
+        return "\n".join([f"**{slug}: {len(problems.items)} problem(s).** Nothing was added.", ""]
+                         + [f"- {p}" for p in problems.items]) + "\n"
+    e = next((e for e in entries if e["slug"] == slug), None)
+    if e is None:
+        return f"**{slug}: no such entry.**\n"
+    peers = sorted((x["hard"]["heavy"] for x in entries if x["ranking"] == e["ranking"] and x["hard"]
+                    and x["hard"]["heavy"] is not None), reverse=True)
+    score, v1 = e["hard"]["heavy"], e["vidore"] or {}
+    place = f"place {peers.index(score) + 1} of {len(peers)}" if e["ranking"] != "ocr" else "OCR pipelines are not ranked"
+    lines = [f"**{slug}: all checks passed.**", "",
+             f"- Ranking: {RANKING[e['ranking']]}, {place}",
+             f"- Hard set, nDCG@5 under heavy damage: {score:.3f} (clean pages: {mean([e['hard']['clean_d1'], e['hard']['clean_d2']]):.3f})"]
+    if v1:
+        lines.append(f"- ViDoRe V1, nDCG@5 under heavy damage: {fmt(v1.get('heavy'))} (clean pages: {fmt(v1.get('clean'))})")
+    if e["lookalike"]:
+        lines.append(f"- Look-alike pages, accuracy: {fmt(e['lookalike']['clean'])} clean, {fmt(e['lookalike']['defocus_s4'])} under strong blur")
+    if e["real_captures"] is not None:
+        lines.append(f"- Real scans and photos, share of clean quality kept: {fmt(e['real_captures'])}")
+    lines.append("- What was run: " + ", ".join(f"{PART_NAMES[p]} ({lv})" for p, lv in e["levels"].items()))
+    lines.append("- Status: " + ("recalculated from the ten best pages per question; the model was not re-run"
+                                 if e["verification"] == "recalculated" else e["verification"]))
+    if e["page_notes"]:
+        lines.append(f"- Note: the damaged pages of {len(e['page_notes'])} condition(s) are not byte-identical to ours. "
+                     "For these damage types that is normal on another kind of machine.")
     return "\n".join(lines) + "\n"
 
 
@@ -486,7 +616,7 @@ def build(args):
             continue
         mid = meta["model_id"]
         if mid in seen:
-            problems.add(folder.name, f"model_id {mid!r} is already on the leaderboard ({seen[mid]})")
+            problems.add(folder.name, f"model_id {mid!r} is on the leaderboard twice: {seen[mid]} and {folder.name}")
             continue
         seen[mid] = folder.name
         if meta.get("results") == "paper":
@@ -500,6 +630,7 @@ def build(args):
             nd = load_submitted_rows(folder, meta, problems)
             if not nd:
                 continue
+        recalculated = meta["results"] != "paper" and recalculate(folder, meta, nd, problems)
         vid, hard, look = metrics(nd, meta, anchor_nd)
         real = paper_real.get(mid) if meta["results"] == "paper" else (meta.get("realcapture") or {}).get("c1_mean")
         trained = (meta.get("disclosure") or {}).get("corruption_augmented_training") == "yes"
@@ -508,14 +639,20 @@ def build(args):
             "kind": meta["kind"], "vectors": meta["vectors"], "backbone": meta["backbone"],
             "parameters_billion": meta.get("parameters_billion"), "license": meta["license"], "url": meta["url"],
             "paper_url": meta.get("paper_url", ""), "submitted_by": meta["submitted_by"], "date": meta["date"],
-            "grid": meta["grid"], "verification": meta["verification"], "notes": meta.get("notes", ""),
+            "grid": meta["grid"], "verification": ("recalculated" if recalculated and meta["verification"] == "self-reported"
+                                              else meta["verification"]), "notes": meta.get("notes", ""),
             "disclosure": meta.get("disclosure", {}), "vidore": vid, "hard": hard, "lookalike": look,
-            "real_captures": real,
+            "real_captures": real, "levels": part_levels(nd), "page_notes": meta.get("page_notes", []),
             # models trained on damaged pages are ranked among themselves
             "ranking": "ocr" if meta["kind"] == "ocr" else "trained_on_damage" if trained else "main",
         })
     n_paper = check_paper(entries, problems) if not problems.items else 0
-    if args.summary:
+    if args.about:
+        text = about_md(args.about, entries, problems)
+        print(text)
+    if args.summary and args.about:
+        Path(args.summary).open("a", encoding="utf-8").write(text)
+    elif args.summary:
         Path(args.summary).open("a", encoding="utf-8").write(summary_md(entries, problems, n_paper))
     if args.out:
         out = Path(args.out)
@@ -563,11 +700,40 @@ def new_submission(args):
         template = template.replace('revision = "0000000000000000000000000000000000000000"',
                                     f'revision = "{next(iter(revs))}"')
     template = template.replace("date = 2026-01-01", f"date = {dt.date.today().isoformat()}")
-    grid = next((g for g in ("full", "reduced") if all((s, c) in keep for s in HARD for c in NEEDED[g])), "main")
+    grid = entry_level(keep)
     template = template.replace('grid = "main" ', f'grid = "{grid}" ')
     (folder / "submission.toml").write_text(template, encoding="utf-8", newline="\n")
     print(f"wrote {folder}/results.jsonl ({len(keep)} rows) and {folder}/submission.toml; fill in the toml, then run:\n"
           f"  python leaderboard/build_leaderboard.py")
+    return 0
+
+
+def unpack(args):
+    """Turn the submission.json of `degradis submit` into a submission folder. The file may come from a stranger: it is
+    only read as data, and nothing in it is ever run."""
+    path = Path(args.file)
+    if path.stat().st_size > MAX_PACKED_BYTES:
+        raise SystemExit("the file is too large")
+    try:
+        d = json.loads(path.read_text(encoding="utf-8"))
+        slug, form, rows, rankings, code = d["slug"], d["form"], d["results"], d["rankings"], d.get("model_code", "")
+        if d["format"] != PACK_FORMAT or not SLUG.match(slug) or not isinstance(rows, list) or not isinstance(code, str):
+            raise ValueError("wrong format")
+        if tomllib.loads(form).get("verification") != "self-reported":
+            raise ValueError("verification must be \"self-reported\"")
+    except (KeyError, TypeError, ValueError) as e:
+        raise SystemExit(f"this is not a file written by `degradis submit` ({type(e).__name__}: {e})")
+    folder = SUBMISSIONS / slug
+    if folder.exists():
+        raise SystemExit(f"{slug} is already on the leaderboard")
+    folder.mkdir(parents=True)
+    files = {"submission.toml": form, "results.jsonl": "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows),
+             "rankings.json": json.dumps(rankings, separators=(",", ":"))}
+    if code:
+        files["model_code.py.txt"] = code  # kept for readers and for `degradis recheck`; not a runnable file name
+    for name, text in files.items():
+        (folder / name).write_text(text, encoding="utf-8", newline="\n")
+    print(slug)
     return 0
 
 
@@ -580,9 +746,14 @@ def main(argv=None):
     n.add_argument("--results", nargs="+", required=True, help="harness results.jsonl file(s)")
     ap.add_argument("--out", help="write the site data here (leaderboard/site/data/leaderboard.json)")
     ap.add_argument("--summary", help="append a Markdown summary to this file")
+    ap.add_argument("--about", metavar="FOLDER", help="report on this entry only (also what --summary then writes)")
+    u = sub.add_parser("unpack", help="turn the file of `degradis submit` into a submission folder")
+    u.add_argument("file")
     args = ap.parse_args(argv)
     if args.cmd == "new":
         return new_submission(args)
+    if args.cmd == "unpack":
+        return unpack(args)
     return build(args)
 
 

@@ -200,4 +200,132 @@ def test_duplicate_model_is_rejected(monkeypatch, tmp_path):
     sub = make_tree(tmp_path, rows=rows, meta_overrides={'model_id = "test/synthetic"': f'model_id = "{DSE}"'})
     code, _, summary = run(monkeypatch, sub, tmp_path)
     assert code == 1
-    assert "already on the leaderboard" in summary
+    assert "is on the leaderboard twice" in summary
+
+
+# ------------------------------------------------------------------ `degradis submit`: levels, rankings.json, unpacking
+
+def ranked_run(model_id="test/synthetic"):
+    """A run whose scores follow from its ten best pages: the best page first for two questions of three."""
+    key = json.loads(bl.ANSWER_KEY.read_text(encoding="utf-8"))["hard"]
+    rows = synthetic_rows(model_id=model_id, conds=bl.HEAVY)
+    top = {s: {} for s in bl.HARD}
+    for r in rows:
+        k = key[r["subset"]]
+        lists = []
+        for i, a in enumerate(k["answers"]):
+            right = [p for p, _ in sorted(a, key=lambda x: -x[1])]
+            others = [p for p in range(40) if p not in right]
+            lists.append(((right if i % 3 else []) + others)[:10])
+        top[r["subset"]][r["condition"]] = lists
+        r["metrics"]["ndcg@5"] = sum(bl.ndcg5(x, dict(map(tuple, a))) for x, a in zip(lists, k["answers"])) / len(lists)
+    return rows, {"model_id": model_id, "revision": REV, "top10": top}
+
+
+def entry_of(data, slug="test-synthetic"):
+    return next(e for e in data["entries"] if e["slug"] == slug)
+
+
+def test_scores_are_recalculated_from_the_ten_best_pages(monkeypatch, tmp_path):
+    rows, rankings = ranked_run()
+    sub = make_tree(tmp_path, rows)
+    (sub / "test-synthetic" / "rankings.json").write_text(json.dumps(rankings), encoding="utf-8")
+    code, data, _ = run(monkeypatch, sub, tmp_path)
+    assert code == 0 and entry_of(data)["verification"] == "recalculated"
+    assert entry_of(data)["levels"] == {"hard": "main"}
+
+
+@pytest.mark.parametrize("break_it, message", [
+    (lambda r: r["top10"]["realmmrag_finslides"]["clean"][5].reverse(), "the ten best pages give nDCG@5"),
+    (lambda r: r["top10"]["realmmrag_finslides"]["rotation:4"].pop(), "needs ten different page numbers"),
+    (lambda r: r["top10"]["realmmrag_finslides"]["rotation:4"][0].__setitem__(1, r["top10"]["realmmrag_finslides"]["rotation:4"][0][0]),
+     "needs ten different page numbers"),
+    (lambda r: r["top10"]["realmmrag_finslides"]["rotation:4"][0].__setitem__(1, 999999), "needs ten different page numbers"),
+    (lambda r: r.__setitem__("revision", "2" * 40), "another revision"),
+    (lambda r: r.pop("top10"), "not in the format"),
+])
+def test_rankings_that_do_not_fit_are_rejected(monkeypatch, tmp_path, break_it, message):
+    rows, rankings = ranked_run()
+    break_it(rankings)
+    sub = make_tree(tmp_path, rows)
+    (sub / "test-synthetic" / "rankings.json").write_text(json.dumps(rankings), encoding="utf-8")
+    code, _, summary = run(monkeypatch, sub, tmp_path)
+    assert code == 1 and message in summary
+
+
+def test_recalculated_cannot_be_claimed(monkeypatch, tmp_path):
+    sub = make_tree(tmp_path, meta_overrides={'verification = "self-reported"': 'verification = "recalculated"'})
+    code, _, summary = run(monkeypatch, sub, tmp_path)
+    assert code == 1 and "'verification' must be one of" in summary
+
+
+@pytest.mark.parametrize("hard", bl.LEVELS)
+@pytest.mark.parametrize("vidore", [None, *bl.LEVELS])
+@pytest.mark.parametrize("lookalike", [None, *bl.LEVELS])
+def test_every_mix_of_parts_and_levels_gets_a_level_the_check_accepts(hard, vidore, lookalike):
+    chosen = {k: v for k, v in (("hard", hard), ("vidore", vidore), ("lookalike", lookalike)) if v}
+    cells = {(s, c) for p, level in chosen.items() for s in bl.PARTS[p] for c in bl.needed(p, level)}
+    assert bl.part_levels(cells) == chosen
+    level = bl.entry_level(cells)
+    assert level == min(chosen.values(), key=bl.LEVELS.index)
+    assert all((s, c) in cells for p in chosen for s in bl.PARTS[p] for c in bl.needed(p, level))
+
+
+@pytest.mark.parametrize("condition, refused", [("motion_blur:4", False), ("ink_bleed:4", True)])
+def test_pages_that_are_not_the_benchmarks_are_noticed(monkeypatch, tmp_path, condition, refused):
+    """Blurred pages can differ a little on another kind of machine (a note); pages with ink bleed never do."""
+    rows = synthetic_rows(conds=bl.HEAVY)
+    known = {k: next(iter(v)) for k, v in bl.known_pages().items()}
+    for r in rows:
+        if r["condition"] != "clean":
+            r["shard"] = {"seed_checksum_sha256": known[(r["subset"], r["condition"])]}
+    next(r for r in rows if r["condition"] == condition)["shard"] = {"seed_checksum_sha256": "0" * 64}
+    code, data, summary = run(monkeypatch, make_tree(tmp_path, rows), tmp_path)
+    assert code == int(refused)
+    if refused:
+        assert "these are not the benchmark's damaged pages" in summary
+    else:
+        assert len(entry_of(data)["page_notes"]) == 1
+
+
+def packed(tmp_path, **changes):
+    rows, rankings = ranked_run()
+    meta = (make_tree(tmp_path / "form", rows) / "test-synthetic" / "submission.toml").read_text(encoding="utf-8")
+    d = {"format": bl.PACK_FORMAT, "slug": "from-the-form", "form": meta, "results": rows, "rankings": rankings, **changes}
+    path = tmp_path / "submission.json"
+    path.write_text(json.dumps(d), encoding="utf-8")
+    return path
+
+
+def test_the_uploaded_file_becomes_an_entry(monkeypatch, tmp_path, capsys):
+    path = packed(tmp_path, model_code="print('never run')\n")
+    shutil.copytree(bl.SUBMISSIONS, tmp_path / "submissions")
+    monkeypatch.setattr(bl, "SUBMISSIONS", tmp_path / "submissions")
+    assert bl.main(["unpack", str(path)]) == 0
+    assert capsys.readouterr().out.strip() == "from-the-form"
+    assert {f.name for f in (tmp_path / "submissions" / "from-the-form").iterdir()} == {
+        "submission.toml", "results.jsonl", "rankings.json", "model_code.py.txt"}
+    report = tmp_path / "report.md"
+    assert bl.main(["--about", "from-the-form", "--summary", str(report), "--out", str(tmp_path / "lb.json")]) == 0
+    assert "all checks passed" in report.read_text(encoding="utf-8")
+    with pytest.raises(SystemExit, match="already on the leaderboard"):
+        bl.main(["unpack", str(path)])
+
+    # the same model again under a name that comes first in the alphabet: the answer must not say that all is well
+    again = json.loads(path.read_text(encoding="utf-8")) | {"slug": "a-copy"}
+    path.write_text(json.dumps(again), encoding="utf-8")
+    assert bl.main(["unpack", str(path)]) == 0
+    assert bl.main(["--about", "a-copy", "--summary", str(report), "--out", str(tmp_path / "lb.json")]) == 1
+    assert "1 problem(s)" in report.read_text(encoding="utf-8") and "twice" in report.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("changes", [
+    {"slug": "../../outside"}, {"slug": "Upper"}, {"slug": "a; rm -rf x"}, {"format": "other"}, {"results": "text"},
+    {"form": 'verification = "verified"'}, {"form": "not toml ["}, {"model_code": 5}])
+def test_a_bad_uploaded_file_is_refused_before_anything_is_written(monkeypatch, tmp_path, changes):
+    path = packed(tmp_path, **changes)
+    (tmp_path / "submissions").mkdir()
+    monkeypatch.setattr(bl, "SUBMISSIONS", tmp_path / "submissions")
+    with pytest.raises(SystemExit, match="not a file written by"):
+        bl.main(["unpack", str(path)])
+    assert not list((tmp_path / "submissions").iterdir())

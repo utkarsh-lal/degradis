@@ -135,10 +135,11 @@ function systemCell(e, open, redraw) {
 }
 
 function statusTag(e) {
-  const label = { paper: "paper", verified: "verified", "self-reported": "self-reported" }[e.verification] || e.verification;
+  const label = { paper: "paper", verified: "verified", recalculated: "recalculated", "self-reported": "self-reported" }[e.verification] || e.verification;
   const title = {
     paper: "Run by the authors for the paper",
     verified: "Re-run and confirmed by the maintainers",
+    recalculated: "The check worked out the hard-set scores again from the model's ten best pages for each question. The model was not run again.",
     "self-reported": "Submitted results; checked for completeness, not re-run",
   }[e.verification] || "";
   return el("span", { class: `tag ${e.verification}`, title, text: label });
@@ -321,6 +322,7 @@ function submitView(data) {
     el("ul", {},
       el("li", {}, statusTag({ verification: "paper" }), " run by the authors for the paper."),
       el("li", {}, statusTag({ verification: "verified" }), " re-run and confirmed by the maintainers."),
+      el("li", {}, statusTag({ verification: "recalculated" }), " The check worked out the hard-set scores again from the model's ten best pages for each question. The model was not run again."),
       el("li", {}, statusTag({ verification: "self-reported" }), " submitted results, checked for completeness but not re-run."),
     ),
     el("p", {}, "Full instructions: ", safeLink(data.links.submit, "CONTRIBUTING.md"), "."),

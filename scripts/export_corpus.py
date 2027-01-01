@@ -113,7 +113,8 @@ import json
 import os
 import re
 import sys
-from collections import Counter, OrderedDict, defaultdict
+from collections import Counter, OrderedDict, defaultdict, deque
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -241,6 +242,19 @@ class _PageWriter:
         self._id_to_key: dict[str, tuple[str, str | None]] = {}
         self.thumbs32: list[np.ndarray] = []
         self.thumbs64: list[np.ndarray] = []
+        self._pool = ThreadPoolExecutor(min(8, os.cpu_count() or 1))  # saving is most of the time; zlib runs in parallel
+        self._saving: deque = deque()
+
+    def _save(self, arr: np.ndarray, png_path: Path, checksum: str) -> None:
+        Image.fromarray(arr).save(png_path)
+        with Image.open(png_path) as reloaded:
+            if pixel_checksum(as_array(reloaded)) != checksum:
+                raise RuntimeError(f"{self.subset_key}: PNG round-trip mismatch for {png_path}")
+
+    def _wait(self, left: int = 0) -> None:
+        """Wait until at most ``left`` pages are unsaved; a failed save is raised here."""
+        while len(self._saving) > left:
+            self._saving.popleft().result()
 
     def add(
         self,
@@ -262,10 +276,8 @@ class _PageWriter:
                 )
             self._id_to_key[image_id] = key
             png_path = self.subset_dir / f"{image_id}.png"
-            Image.fromarray(arr).save(png_path)
-            with Image.open(png_path) as reloaded:
-                if pixel_checksum(as_array(reloaded)) != checksum:
-                    raise RuntimeError(f"{self.subset_key}: PNG round-trip mismatch for {png_path}")
+            self._saving.append(self._pool.submit(self._save, arr, png_path, checksum))
+            self._wait(16)
             record = PageRecord(
                 image_id=image_id,
                 image_filename=image_filename,
@@ -294,6 +306,7 @@ class _PageWriter:
         return record
 
     def write_manifest(self, fields: tuple[str, ...]) -> Path:
+        self._wait()
         manifest_path = self.subset_dir / "corpus_manifest.csv"
         with manifest_path.open("w", newline="", encoding="utf-8") as fh:
             writer = csv.DictWriter(fh, fieldnames=list(fields))

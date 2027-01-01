@@ -1,0 +1,66 @@
+# Handles the form "Submit a model to the leaderboard". Free: it only reads the uploaded file and never runs a model or any
+# code from it. The issue text reaches the shell only as an environment variable, and the entry's name only after the check
+# has accepted its form (lowercase letters, digits, dots, hyphens).
+# 1. A new form: check the file and answer with the result.
+# 2. A maintainer adds the label "accepted": check again and put the entry on a branch. A maintainer then opens and merges the
+#    pull request, so that the usual check runs on it (GitHub does not start checks for pull requests made by a workflow).
+name: Leaderboard submission
+
+on:
+  issues:
+    types: [opened, labeled]
+
+permissions: {}
+
+jobs:
+  submission:
+    if: >-
+      contains(github.event.issue.labels.*.name, 'leaderboard-submission') &&
+      (github.event.action == 'opened' || github.event.label.name == 'accepted')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE: ${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Check the uploaded file
+        id: check
+        env:
+          BODY: ${{ github.event.issue.body }}
+        run: |
+          url=$(printf '%s' "$BODY" | grep -oE 'https://github\.com/user-attachments/files/[0-9]+/[A-Za-z0-9._-]+\.json' | head -n 1 || true)
+          if [ -z "$url" ]; then
+            echo "No submission.json found in this form." > report.md
+          elif ! curl -sSfL --max-filesize 25000000 -o submission.json "$url"; then
+            echo "The file could not be read." > report.md
+          elif ! slug=$(python leaderboard/build_leaderboard.py unpack submission.json 2> report.md); then
+            true
+          elif python leaderboard/build_leaderboard.py --about "$slug" --summary report.md > /dev/null; then
+            echo "slug=$slug" >> "$GITHUB_OUTPUT"
+          fi
+          sed -i 's/@/@\xe2\x80\x8b/g' report.md   # names in the file must not notify anyone
+      - name: Answer
+        if: github.event.action == 'opened'
+        run: gh issue comment "$ISSUE" --body-file report.md
+      - name: Put the accepted entry on a branch
+        if: github.event.action == 'labeled'
+        env:
+          SLUG: ${{ steps.check.outputs.slug }}
+        run: |
+          if [ -z "$SLUG" ]; then gh issue comment "$ISSUE" --body-file report.md; exit 1; fi
+          git switch -c "submission/$SLUG"
+          git add "leaderboard/submissions/$SLUG"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Leaderboard: add $SLUG (from the form, issue $ISSUE)"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GH_REPO}.git" "submission/$SLUG"
+          gh issue comment "$ISSUE" --body "The entry is ready. A maintainer can now open the pull request: https://github.com/${GH_REPO}/compare/main...submission/$SLUG?expand=1"

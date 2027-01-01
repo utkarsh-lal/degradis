@@ -119,6 +119,7 @@ tr.none td, tr.none:hover td { color: var(--muted); text-align: left; background
   border: 1px solid var(--rule); background: var(--subtle); color: var(--ink-2); white-space: nowrap;
 }
 .tag.verified { color: #116329; background: #e6f4ea; border-color: #b7dfc2; }
+.tag.recalculated { color: #1b4f8a; background: #e8f0f8; border-color: #bcd2e8; }
 .tag.self-reported { color: #7a4a00; background: #fbf0dc; border-color: #ecd3a6; }
 tr.details td, tr.details:hover td { background: var(--subtle); white-space: normal; text-align: left; }
 .details dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 18px; margin: 4px 0 4px 24px; font-size: 13.5px; }

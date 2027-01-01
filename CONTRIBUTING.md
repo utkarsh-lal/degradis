@@ -9,6 +9,57 @@ Contributions are welcome in three forms:
 
 ## Adding a model to the leaderboard
 
+You run your model on your own computer. Two commands do the rest.
+
+**Set up once**
+
+```
+git clone https://github.com/utkarsh-lal/degradis
+cd degradis
+python -m pip install -e .
+python -m pip install "mteb[image]"
+```
+
+**Run your model**
+
+```
+degradis run --model org/my-model --try
+degradis run --model org/my-model
+```
+
+The first line tries a few pages, to see whether the model works. If your model needs more packages, the command says
+which. The second line runs the hard set: the clean pages and the seven heavy conditions, 46,998 page images in all.
+This is what the main ranking needs. The command downloads the clean pages, makes the damaged pages, and deletes them
+after use. If it stops, run the same line again: it continues where it stopped.
+
+**Send the result**
+
+```
+degradis submit --model org/my-model
+```
+
+The command asks a few questions about the model, checks the entry, and shows you the row. After you say yes, it opens a
+pull request with GitHub's `gh` tool, or the form in your browser.
+
+**More than the hard set**
+
+| You want | Add |
+|---|---|
+| ViDoRe V1, the look-alike pages, or the real scans and photos | `--parts hard vidore`, `--parts hard lookalike`, `--parts hard real` |
+| Everything | `--parts all` |
+| Levels 2 and 4 of all 12 damage types, or all 48 conditions | `--level reduced`, `--level full` |
+| Only some page sets or conditions, for your own use | `--subsets docvqa`, `--conditions motion_blur:4` |
+| To see first how much there is to do | `--plan` |
+
+You can add parts later: results that are finished are kept. The leaderboard needs the hard set; the other parts are
+optional.
+
+**How your model is loaded.** The command takes the first loader that knows your model: ours, MTEB's, or Sentence
+Transformers. If none fits, copy `examples/quickstart_retriever.py`, put your model in it, and add `--file my_model.py`.
+That file becomes public with your entry.
+
+---
+
 The leaderboard, <https://utkarsh-lal.github.io/degradis/>, is built from the folders in
 `leaderboard/submissions/`. You add one folder through a pull request. You run the benchmark on your own
 hardware; what you submit is your model's result rows (a few hundred lines of JSON) and a short description.
@@ -152,6 +203,7 @@ they need two more things in the form:
 ### Status labels
 
 - **self-reported**: your submission, checked by the workflow but not re-run. Every new entry starts here.
+- **recalculated**: The check worked out the hard-set scores again from the model's ten best pages for each question. The model was not run again.
 - **verified**: a maintainer re-ran the model with the harness and got the same scores. Ask for it with the
   issue form; the maintainers may ask for your wrapper code or score matrices.
 - **paper**: the systems evaluated in the Degradis paper.

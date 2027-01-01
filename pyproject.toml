@@ -60,6 +60,8 @@ retrieval = [
 [project.scripts]
 docrobust-verify = "docrobust.cli:main"
 degradis-verify = "docrobust.cli:main"
+# run a model on the benchmark, enter it on the leaderboard, re-check an entry
+degradis = "docrobust.submission.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

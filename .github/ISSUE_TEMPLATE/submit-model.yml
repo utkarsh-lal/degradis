@@ -1,0 +1,28 @@
+name: Submit a model to the leaderboard
+description: Send the file that `degradis submit` made. The check answers here within a few minutes.
+title: "[submission] "
+labels: ["leaderboard-submission"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        First run your model on your own computer, with two commands:
+
+        ```
+        degradis run --model org/my-model
+        degradis submit --model org/my-model
+        ```
+
+        The second command writes one file, `submission.json`. Everything in it becomes public.
+  - type: upload
+    id: file
+    attributes:
+      label: submission.json
+      description: The file that `degradis submit` made.
+    validations:
+      required: true
+      accept: ".json"
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything we should know (optional)
