@@ -55,7 +55,7 @@ opt-out requests — see [Takedown and opt-out](#takedown-and-opt-out)).
 Headline measurements (details and scope qualifiers in the paper): heavy damage costs 39 % of
 clean nDCG@5 on the hard set and 12 % on ViDoRe V1; retrieval loss tracks
 OCR-measured legibility, and at equal legibility, smaller pixel change does not protect retrieval
-(pooled *r* = −0.776 over 960 results on the hard set and −0.574 over 4,800 on ViDoRe V1);
+(pooled *r* of loss and OCR error: 0.776 over 960 results on the hard set and 0.574 over 4,800 on ViDoRe V1);
 defocus blur at severity 4 costs 90.3 % on the hard set and 44.6 % on ViDoRe V1, while four and nine of the
 twelve types cost under 5 %; the OCR-versus-visual verdict is a property of the OCR engine, not the
 paradigm.
